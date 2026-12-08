@@ -1,0 +1,188 @@
+---
+import Location from './Location.astro';
+import Spot from './Spot.astro';
+import { profile, socials, skillGroups, projects, worldCopy as copy } from '../../data/site';
+import { buildWorld } from '../../world/locations';
+import { Pix } from '../../world/pixel';
+import {
+  FAR,
+  MID,
+  PARTY,
+  PLAYER_FRAMES,
+  PLAYER_PALETTE,
+  RABBITS,
+  RABBIT_FRAMES,
+  RABBIT_H,
+  SKY_W,
+  farSkyline,
+  midSkyline,
+  moon,
+  skySymbol,
+} from '../../world/scenery';
+import { WORLD_QUERY } from '../../world/mode';
+import '../../styles/world.css';
+
+const world = buildWorld({ skills: skillGroups.length, games: projects.map((p) => p.game) });
+const L = world.byId;
+
+const moonPix = new Pix();
+moon(moonPix.layer(), 232, 18);
+const moonSvg = moonPix.toSvg();
+// The Lab window sees the moon too (postcard mode only; world mode uses the sky layer).
+const labMoon = new Pix();
+moon(labMoon.layer(), 282, 34);
+
+// The walking party: Flo and Charlie hop along behind player one.
+const frameGroup = (cls: string, draw: (l: ReturnType<Pix['layer']>) => void) => {
+  const p = new Pix();
+  draw(p.layer());
+  return `<g class="f ${cls}">${p.toSvg()}</g>`;
+};
+const rabbitY = PARTY.height - RABBIT_H;
+const sprite = [
+  ...Object.entries(PLAYER_FRAMES).map(([name, rows]) =>
+    frameGroup(`f-${name}`, (l) => l.sprite(PARTY.player, 0, rows, PLAYER_PALETTE)),
+  ),
+  ...(['charlie', 'flo'] as const).flatMap((who) =>
+    Object.entries(RABBIT_FRAMES).map(([name, rows]) =>
+      frameGroup(`f-${who}-${name}`, (l) => l.sprite(PARTY[who], rabbitY, rows, RABBITS[who])),
+    ),
+  ),
+].join('');
+
+const stats = [
+  { label: 'Class', value: 'Generalist' },
+  { label: 'Title', value: 'Solutions Architect' },
+  { label: 'Main quest', value: 'Agentic systems' },
+  { label: 'Home base', value: profile.location },
+];
+---
+<script is:inline define:vars={{ q: WORLD_QUERY }}>
+  // Decide the mode before first paint so the page doesn't flash postcards.
+  if ('popover' in HTMLElement.prototype && window.matchMedia(q).matches) {
+    document.documentElement.classList.add('world-on');
+  }
+</script>
+
+<svg class="world-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    <g id="w-sky"><Fragment set:html={skySymbol()} /></g>
+    <g id="w-far"><Fragment set:html={farSkyline()} /></g>
+    <g id="w-mid"><Fragment set:html={midSkyline()} /></g>
+  </defs>
+</svg>
+
+<div class="world" data-world style={`--W:${world.width}`} data-width={world.width}>
+  <div class="world-vp" data-viewport>
+    <div class="world-bg" aria-hidden="true">
+      <svg class="layer layer-sky" viewBox={`0 0 ${SKY_W} 180`} preserveAspectRatio="xMinYMax slice" shape-rendering="crispEdges" focusable="false">
+        <use href="#w-sky" />
+        <Fragment set:html={moonSvg} />
+      </svg>
+      <svg class="layer layer-far" data-speed={FAR.speed} style={`--lw:${FAR.width}`} viewBox={`0 0 ${FAR.width} 180`} shape-rendering="crispEdges" focusable="false"><use href="#w-far" /></svg>
+      <svg class="layer layer-mid" data-speed={MID.speed} style={`--lw:${MID.width}`} viewBox={`0 0 ${MID.width} 180`} shape-rendering="crispEdges" focusable="false"><use href="#w-mid" /></svg>
+    </div>
+
+    <div class="world-track" data-track>
+      <Location loc={L.hero!} labelledby="hero-title" backdrop={labMoon.toSvg()}>
+        <div slot="title" class="hud">
+          <p class="boot" data-boot>{`> ${copy.bootLine}`}</p>
+          <h1 id="hero-title">{profile.name}<span class="cursor" aria-hidden="true">_</span></h1>
+          <p class="role">{profile.role}</p>
+          <p class="tagline">{profile.tagline}</p>
+          <div class="actions">
+            {socials.map((s, i) => (
+              <a class:list={['btn', { 'btn--purple': i > 0 }]} href={s.href} target="_blank" rel="noopener noreferrer">{s.label}<span class="visually-hidden"> (opens in new tab)</span></a>
+            ))}
+          </div>
+          <p class="hint" aria-hidden="true">Scroll to explore ▶</p>
+        </div>
+      </Location>
+
+      <Location loc={L.about!} labelledby="about-title">
+        <div slot="title" class="sign">
+          <h2 id="about-title">{copy.about.title}</h2>
+          <p class="headline">{copy.about.headline}</p>
+        </div>
+        <Spot id="d-about" box={L.about!.spots[0]!} heading="Player card" label={copy.about.cta}>
+          <dl class="stats">
+            {stats.map((s) => (
+              <div class="stat">
+                <dt>{s.label}</dt>
+                <dd>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+          {profile.about.map((para) => <p>{para}</p>)}
+        </Spot>
+      </Location>
+
+      <Location loc={L.skills!} labelledby="skills-title">
+        <div slot="title" class="sign">
+          <h2 id="skills-title">{copy.skills.title}</h2>
+          <p class="headline">{copy.skills.headline}</p>
+        </div>
+        {skillGroups.map((g, i) => (
+          <Spot id={`d-skill-${i + 1}`} box={L.skills!.spots[i]!} heading={g.title}>
+            <ul class="chips">
+              {g.items.map((item) => <li>{item}</li>)}
+            </ul>
+          </Spot>
+        ))}
+      </Location>
+
+      <Location loc={L.built!} labelledby="built-title">
+        <div slot="title" class="sign">
+          <h2 id="built-title">{copy.built.title}</h2>
+          <p class="headline">{copy.built.headline}</p>
+        </div>
+        {projects.map((p, i) => (
+          <Spot id={`d-project-${i + 1}`} box={L.built!.spots[i]!} heading={p.name}>
+            <p>{p.blurb}</p>
+            <div class="actions">
+              <a class="btn" href={p.repo} target="_blank" rel="noopener noreferrer" aria-label={`GitHub, ${p.name} repository (opens in new tab)`}>GitHub</a>
+              {p.nuget && (
+                <a class="btn btn--purple" href={p.nuget} target="_blank" rel="noopener noreferrer" aria-label={`NuGet, ${p.name} package (opens in new tab)`}>NuGet</a>
+              )}
+            </div>
+          </Spot>
+        ))}
+      </Location>
+
+      <Location loc={L.links!} labelledby="links-title">
+        <div slot="title" class="sign">
+          <h2 id="links-title">{copy.links.title}</h2>
+          <p class="headline">{copy.links.headline}</p>
+        </div>
+        {socials.map((s, i) => {
+          const b = L.links!.spots[i]!;
+          return (
+            <a
+              class:list={['neon-link', i === 0 ? 'neon-link--green' : 'neon-link--purple']}
+              href={s.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={`--bx:${b.x};--by:${b.y};--bw:${b.w};--bh:${b.h}`}
+            >{s.label}<span class="visually-hidden"> (opens in new tab)</span></a>
+          );
+        })}
+      </Location>
+    </div>
+
+    <svg
+      class="sprite"
+      data-sprite
+      viewBox={`0 0 ${PARTY.width} ${PARTY.height}`}
+      style={`--pw:${PARTY.width};--ph:${PARTY.height};--px:${PARTY.player};--pcx:${PARTY.player + 6.5}`}
+      shape-rendering="crispEdges"
+      aria-hidden="true"
+      focusable="false"
+      set:html={sprite}
+    />
+  </div>
+</div>
+
+<script>
+  import { initWorld } from '../../scripts/world';
+  initWorld();
+</script>

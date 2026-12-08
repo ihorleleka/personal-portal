@@ -1,0 +1,25 @@
+{
+  "name": "personal-portal",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "astro build && node --test tests/",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "~5.3.0",
+    "@fontsource/press-start-2p": "~5.3.0",
+    "astro": "~7.4.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
+  }
+}

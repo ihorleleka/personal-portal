@@ -1,0 +1,394 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+/* Pixel font is reserved for headings, nav, labels and buttons. */
+h1,
+h2,
+h3,
+h4,
+.pixel {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pixel {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+h1 {
+  margin: 0 0 var(--space);
+  font-size: clamp(1.25rem, 6vw, 2.5rem);
+  color: var(--green);
+  text-shadow: 3px 3px 0 #000;
+}
+
+h2 {
+  margin: 0 0 var(--space);
+  font-size: clamp(0.9rem, 3.6vw, 1.25rem);
+  color: var(--purple);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+p {
+  margin: 0 0 var(--space);
+}
+
+a {
+  color: var(--cyan);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--green);
+}
+
+:focus-visible {
+  outline: var(--border-thin) solid var(--green);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--purple);
+  color: #000;
+}
+
+/* Chunky bordered panel with a hard drop shadow */
+.panel {
+  background: var(--panel);
+  border: var(--border) solid var(--purple);
+  box-shadow: var(--shadow);
+  border-radius: 0;
+  padding: 1.25rem;
+}
+
+/* Layout helpers */
+.wrap {
+  width: 100%;
+  max-width: var(--max-width);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+main {
+  flex: 1;
+  padding-block: 2rem 4rem;
+}
+
+main section {
+  padding-block: 2rem;
+  scroll-margin-top: 1rem;
+}
+
+/* The header is only sticky when it is a single slim row (see below). */
+@media (min-width: 48rem) {
+  main section {
+    scroll-margin-top: 6rem;
+  }
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: var(--green);
+  color: #000;
+  border: var(--border-thin) solid #000;
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 0.5rem;
+  color: #000;
+  outline: var(--border-thin) solid var(--cyan);
+}
+
+/* Buttons (also used by nav social links) */
+.btn {
+  display: inline-block;
+  padding: 0.6rem 0.8rem;
+  background: var(--panel);
+  color: var(--green);
+  border: var(--border-thin) solid var(--green);
+  box-shadow: var(--shadow-small);
+  border-radius: 0;
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.btn:hover {
+  background: var(--green);
+  color: #000;
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #000;
+}
+
+.btn--purple {
+  color: var(--purple);
+  border-color: var(--purple);
+}
+
+.btn--purple:hover {
+  background: var(--purple);
+  color: #000;
+}
+
+/* CRT overlay: fixed scanlines + slow flicker, never blocks input */
+.crt {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.18) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+  opacity: 0.35;
+  animation: crt-flicker 6s steps(1, end) infinite;
+}
+
+@keyframes crt-flicker {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  48% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.42;
+  }
+  52% {
+    opacity: 0.32;
+  }
+}
+
+/* Header + nav */
+.site-header {
+  position: relative;
+  z-index: 50;
+  background: var(--bg);
+  border-bottom: var(--border) solid var(--purple);
+}
+
+@media (min-width: 48rem) {
+  .site-header {
+    position: sticky;
+    top: 0;
+  }
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding-block: 0.75rem;
+}
+
+.site-nav .brand {
+  /* at least 24x24 px target (WCAG 2.5.8) */
+  display: inline-flex;
+  align-items: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  color: var(--green);
+  text-decoration: none;
+  margin-right: auto;
+}
+
+/* Pause/resume ambient animation (WCAG 2.2.2). Freezes in place, so the
+   scenes keep their current frame instead of disappearing. */
+.motion-toggle {
+  min-height: 1.5rem;
+  padding: 0.35rem 0.5rem;
+  border: var(--border-thin) solid var(--purple);
+  background: none;
+  color: var(--text);
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.motion-toggle:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.motion-toggle[aria-pressed='true'] {
+  border-color: var(--green);
+  background: var(--green);
+  color: #000;
+}
+
+.motion-toggle[hidden] {
+  display: none;
+}
+
+html.motion-off *,
+html.motion-off *::before,
+html.motion-off *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-toggle {
+    display: none;
+  }
+}
+
+/* Visually hidden, still read by screen readers */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Sticky header must not cover a focused element (WCAG 2.4.11). World mode
+   pans the camera itself and keeps the header out of the viewport. */
+@media (min-width: 48rem) {
+  html:not(.world-on) {
+    scroll-padding-top: 5rem;
+  }
+}
+
+.site-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav ul a {
+  display: inline-block;
+  padding: 0.4rem 0.25rem;
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.site-nav ul a:hover {
+  color: var(--green);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.site-nav .socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Footer */
+.site-footer {
+  border-top: var(--border) solid var(--purple);
+  background: var(--panel);
+  padding-block: 1.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.site-footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.site-footer .socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* Reduced motion: no animation, no transitions, no smooth scroll */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .crt {
+    animation: none;
+  }
+}

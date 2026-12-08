@@ -1,0 +1,154 @@
+import type { ArcadeGame } from '../world/locations';
+
+export const profile: {
+  name: string;
+  handle: string;
+  role: string;
+  location: string;
+  tagline: string;
+  about: string[];
+} = {
+  name: 'Ihor Leleka',
+  handle: 'ihorleleka',
+  role: 'Solutions Architect · agentic systems, distributed platforms & .NET',
+  location: 'Valencia, Spain',
+  tagline: 'I build agentic systems, distributed platforms and the engineering that keeps them reliable in production.',
+  about: [
+    "I'm a Solutions Architect with 10+ years of building software, mostly on .NET. Lately that means agentic systems first: reusable skills, specifications, repository knowledge and architectural contracts, so AI-assisted delivery is repeatable instead of lucky. Generated changes get validated against real application hosts, isolated databases and Playwright browser tests, because a green diff that has never run is just optimism.",
+    "I'm a generalist by choice. I pick the stack for the problem, not the other way round, and I've worked across every layer and every phase of the SDLC, from the first discovery workshop to running the system in production.",
+    "I lead small teams of engineers, set technical direction and make architecture decisions clear to engineers and stakeholders alike. Between the big pieces I like to build shared platforms, tune performance and wire up tracing so the next outage is a short story.",
+  ],
+};
+
+export const socials: { label: 'GitHub' | 'LinkedIn'; href: string }[] = [
+  { label: 'GitHub', href: 'https://github.com/ihorleleka' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ihorleleka' },
+];
+
+export const nav: { label: string; href: `/#${string}` }[] = [
+  { label: 'About', href: '/#about' },
+  { label: 'Skills', href: '/#skills' },
+  { label: 'Built', href: '/#built' },
+];
+
+export const skillGroups: { title: string; items: string[] }[] = [
+  {
+    title: 'Agentic Systems',
+    items: [
+      'AI agents',
+      'MCP integrations',
+      'Skills & specifications',
+      'RAG',
+      'Vector & hybrid search',
+      'Repository knowledge',
+      'Evals through real hosts',
+    ],
+  },
+  {
+    title: 'Delivery',
+    items: [
+      'Discovery',
+      'Architecture & design',
+      'Build',
+      'Testing',
+      'Release',
+      'Operations',
+      'Team leadership',
+    ],
+  },
+  {
+    title: 'Distributed Platforms',
+    items: [
+      'Microservices',
+      'Service boundaries',
+      'Event-driven messaging',
+      'CQRS',
+      'Sagas',
+      'Resilience',
+      'Distributed tracing',
+    ],
+  },
+  {
+    title: 'Cloud & DevOps',
+    items: ['Azure', 'Docker', 'Aspire', 'OpenTelemetry', 'CI/CD'],
+  },
+  {
+    title: 'Backend',
+    items: ['C#', '.NET', 'ASP.NET Core', 'SQL', 'Search (Lucene, Azure AI Search)', 'Caching', 'Concurrency'],
+  },
+  {
+    title: 'Frontend',
+    items: ['TypeScript', 'Vue', 'Astro'],
+  },
+  {
+    title: 'Developer Tooling',
+    items: ['Roslyn analyzers', 'Source generators', 'Playwright', 'Python'],
+  },
+];
+
+/** Each project has an arcade cabinet in the Built scene; `game` picks its attract screen. */
+export const projects: { name: string; blurb: string; repo: string; nuget?: string; game: ArcadeGame }[] = [
+  {
+    name: 'IL.UmbracoSearch',
+    game: 'snake',
+    blurb:
+      'Search for Umbraco 17/18 over Lucene or Azure AI Search: typed filters, facets, hybrid/vector search, Roslyn analyzers, source-generated field projections and MCP search tools. Used across many production sites.',
+    repo: 'https://github.com/ihorleleka/IL.UmbracoSearch',
+    nuget: 'https://www.nuget.org/packages/IL.UmbracoSearch',
+  },
+  {
+    name: 'Local-Rag-Wiki',
+    game: 'gems',
+    blurb:
+      'Searchable, repository-scoped project wiki for AI coding agents: a local Docker service with MCP tools and semantic plus lexical retrieval. Works with Claude Code, Codex, OpenCode, VS Code and DeepSeek Harness.',
+    repo: 'https://github.com/ihorleleka/Local-Rag-Wiki',
+  },
+  {
+    name: 'IL.AttributeBasedDI',
+    game: 'racer',
+    blurb:
+      'Register services and decorators with attributes on top of Microsoft.Extensions.DependencyInjection, with a bundled Roslyn analyzer.',
+    repo: 'https://github.com/ihorleleka/IL.AttributeBasedDI',
+    nuget: 'https://www.nuget.org/packages/IL.AttributeBasedDI',
+  },
+  {
+    name: 'IL.VirtualViews',
+    game: 'platformer',
+    blurb: 'Razor templates inside feature slices, compiled at build time to virtual MVC view paths.',
+    repo: 'https://github.com/ihorleleka/IL.VirtualViews',
+    nuget: 'https://www.nuget.org/packages/IL.VirtualViews',
+  },
+  {
+    name: 'IL.RulesBasedOutputCache',
+    game: 'shooter',
+    blurb:
+      'ASP.NET Core output caching driven by rules, with tag eviction, Redis/SQL storage and a protected admin.',
+    repo: 'https://github.com/ihorleleka/IL.RulesBasedOutputCache',
+    nuget: 'https://www.nuget.org/packages/IL.RulesBasedOutputCache',
+  },
+];
+
+/**
+ * Short copy shown inside the side-scrolling world. The long text above stays
+ * the source of the detail panels. Draft wording: review before release.
+ */
+export const worldCopy = {
+  bootLine: 'booting ihor.exe ... OK',
+  about: {
+    title: 'About',
+    headline: 'Generalist by choice. Every layer, every phase.',
+    cta: 'Read player card',
+  },
+  skills: {
+    title: 'Skills',
+    headline: 'Seven shops, one inventory.',
+  },
+  built: {
+    title: 'Built',
+    headline: 'Open-source cartridges. Pick one.',
+  },
+  links: {
+    title: 'Continue?',
+    headline: 'Thanks for playing. Find me here.',
+  },
+};
