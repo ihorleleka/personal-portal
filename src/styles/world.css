@@ -583,6 +583,15 @@ html.world-on .hint {
   animation: blink 1.6s steps(1, end) infinite;
 }
 
+/* Pixel glyphs in the hint: one em on the font's grid, bottom row below the
+   baseline like the font's descent. */
+.hint .glyph {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
 /* Hotspots */
 html.world-on .spot {
   display: grid;

@@ -51,6 +51,23 @@ const sprite = [
   ),
 ].join('');
 
+// Pixel arrows for the hint, drawn on Press Start 2P's own 8x8 grid (glyphs
+// sit in the top 7 rows, baseline below them) so they line up with the
+// letters; the font itself has no arrow glyphs.
+const glyph = (rows: string[]) => {
+  let d = '';
+  rows.forEach((row, y) => {
+    for (const m of row.matchAll(/#+/g)) d += `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`;
+  });
+  return `<svg class="glyph" viewBox="0 0 8 8" shape-rendering="crispEdges" focusable="false"><path fill="currentColor" d="${d}"/></svg>`;
+};
+const flip = (rows: string[]) => rows.map((r) => [...r.padEnd(8)].reverse().join(''));
+const ARROW = ['...#....', '...##...', '######..', '#######.', '######..', '...##...', '...#....'];
+const PLAY = ['.##.....', '.####...', '.#####..', '.######.', '.#####..', '.####...', '.##.....'];
+const keyLeft = glyph(flip(ARROW).map((r) => r.slice(1) + '.'));
+const keyRight = glyph(ARROW);
+const play = glyph(PLAY);
+
 const stats = [
   { label: 'Class', value: 'Generalist' },
   { label: 'Title', value: 'Solutions Architect' },
@@ -97,7 +114,7 @@ const pickMode = await inlineScript(
               <a class:list={['btn', { 'btn--purple': i > 0 }]} href={s.href} target="_blank" rel="noopener noreferrer">{s.label}<span class="visually-hidden"> (opens in new tab)</span></a>
             ))}
           </div>
-          <p class="hint" aria-hidden="true">Scroll or press ← → to explore ▶</p>
+          <p class="hint" aria-hidden="true">Scroll or press <Fragment set:html={keyLeft} /> <Fragment set:html={keyRight} /> to explore <Fragment set:html={play} /></p>
         </div>
       </Location>
 

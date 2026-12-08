@@ -561,6 +561,11 @@ test('content security policy: hashed inline scripts, no unsafe-inline scripts',
     const hash = `'sha256-${createHash('sha256').update(body).digest('base64')}'`;
     assert.ok(policy['script-src'].includes(hash), `inline script not hashed: ${body.slice(0, 40)}`);
   }
+  // inlined stylesheets too
+  for (const [, body] of doc.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+    const hash = `'sha256-${createHash('sha256').update(body).digest('base64')}'`;
+    assert.ok(policy['style-src'].includes(hash), `inline style not hashed: ${body.slice(0, 40)}`);
+  }
 }));
 
 test('_headers forbids framing', () => {
@@ -584,3 +589,14 @@ test('postcard stroll: one party, gated on reduced motion', () => {
   assert.ok(world, 'world script must toggle stroll-on');
   assert.match(world, /prefers-reduced-motion:\s*no-preference/, 'stroll must respect reduced motion');
 });
+
+test('fonts: latin subset only, preloaded for first paint', () => eachPage((doc) => {
+  const preloads = [...doc.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map((m) => m[1]);
+  assert.equal(preloads.length, 3, 'expected Press Start 2P and JetBrains Mono 400/700 preloads');
+  for (const href of preloads) {
+    assert.match(href, /-latin-\d+-normal\.[\w-]+\.woff2$/);
+    assert.ok(existsSync(join('dist', href)), `${href} missing from dist`);
+    assert.ok(doc.includes(`url(${href})`), `${href} is not the file the CSS uses`);
+  }
+  assert.doesNotMatch(doc, /cyrillic|greek|vietnamese|latin-ext/, 'unused font subsets shipped');
+}));
