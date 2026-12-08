@@ -28,7 +28,9 @@ every build byte-identical.
   (signs, frames, mascots) on its own layer.
 - The walking party is one SVG: Flo, Charlie, then the player (`PARTY` offsets).
   CSS switches frames with `walking`, `data-frame` a/b, `resting` and `left`.
-  Steps advance on a timer (`STEP_MS`), not with scroll speed.
+  Steps advance on a timer (`STEP_MS`), not with scroll speed. The same sprite
+  strolls through postcard scenes on phones and tablets (`html.stroll-on`);
+  the scene sets its scale (`--u`), the script its position (`--sx`).
 - On stop the player faces the viewer at once; after `REST_MS` (5 s) idle the
   rabbits lie down: front and back legs stretched, ears visible, touching the
   floor, 1-2 px apart.

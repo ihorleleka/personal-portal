@@ -20,6 +20,7 @@ import {
   skySymbol,
 } from '../../world/scenery';
 import { WORLD_QUERY } from '../../world/mode';
+import { inlineScript } from '../../csp';
 import '../../styles/world.css';
 
 const world = buildWorld({ skills: skillGroups.length, games: projects.map((p) => p.game) });
@@ -56,13 +57,14 @@ const stats = [
   { label: 'Main quest', value: 'Agentic systems' },
   { label: 'Home base', value: profile.location },
 ];
+
+// Decide the mode before first paint so the page doesn't flash postcards.
+const pickMode = await inlineScript(
+  Astro,
+  `if('popover' in HTMLElement.prototype&&matchMedia(${JSON.stringify(WORLD_QUERY)}).matches)document.documentElement.classList.add('world-on')`,
+);
 ---
-<script is:inline define:vars={{ q: WORLD_QUERY }}>
-  // Decide the mode before first paint so the page doesn't flash postcards.
-  if ('popover' in HTMLElement.prototype && window.matchMedia(q).matches) {
-    document.documentElement.classList.add('world-on');
-  }
-</script>
+<script is:inline set:html={pickMode} />
 
 <svg class="world-defs" aria-hidden="true" focusable="false" width="0" height="0">
   <defs>
@@ -95,7 +97,7 @@ const stats = [
               <a class:list={['btn', { 'btn--purple': i > 0 }]} href={s.href} target="_blank" rel="noopener noreferrer">{s.label}<span class="visually-hidden"> (opens in new tab)</span></a>
             ))}
           </div>
-          <p class="hint" aria-hidden="true">Scroll to explore ▶</p>
+          <p class="hint" aria-hidden="true">Scroll or press ← → to explore ▶</p>
         </div>
       </Location>
 
