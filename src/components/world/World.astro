@@ -11,8 +11,9 @@ import {
   PLAYER_FRAMES,
   PLAYER_PALETTE,
   RABBITS,
+  RABBIT_BEG,
+  RABBIT_SCRATCH,
   RABBIT_FRAMES,
-  RABBIT_H,
   SKY_W,
   farSkyline,
   midSkyline,
@@ -39,16 +40,24 @@ const frameGroup = (cls: string, draw: (l: ReturnType<Pix['layer']>) => void) =>
   draw(p.layer());
   return `<g class="f ${cls}">${p.toSvg()}</g>`;
 };
-const rabbitY = PARTY.height - RABBIT_H;
+// Every frame stands on the ground: its bottom row is the sprite's bottom row.
+const groundY = (rows: readonly string[]) => PARTY.height - rows.length;
 const sprite = [
   ...Object.entries(PLAYER_FRAMES).map(([name, rows]) =>
     frameGroup(`f-${name}`, (l) => l.sprite(PARTY.player, 0, rows, PLAYER_PALETTE)),
   ),
-  ...(['charlie', 'flo'] as const).flatMap((who) =>
-    Object.entries(RABBIT_FRAMES).map(([name, rows]) =>
-      frameGroup(`f-${who}-${name}`, (l) => l.sprite(PARTY[who], rabbitY, rows, RABBITS[who])),
+  ...(['charlie', 'flo'] as const).flatMap((who) => [
+    ...Object.entries(RABBIT_FRAMES).map(([name, rows]) =>
+      frameGroup(`f-${who}-${name}`, (l) => l.sprite(PARTY[who], groundY(rows), rows, RABBITS[who])),
     ),
-  ),
+    // two-frame poses whose frames alternate in CSS (.reach-a/b, .scratch-a/b)
+    ...([['beg', RABBIT_BEG, 'reach'], ['scratch', RABBIT_SCRATCH, 'scratch']] as const).map(([name, { a, b }, cls]) =>
+      frameGroup(`f-${who}-${name}`, (l) => {
+        l.sprite(PARTY[who], groundY(a), a, RABBITS[who], 1, `${cls}-a`);
+        l.sprite(PARTY[who], groundY(b), b, RABBITS[who], 1, `${cls}-b`);
+      }),
+    ),
+  ]),
 ].join('');
 
 // Pixel arrows for the hint, drawn on Press Start 2P's own 8x8 grid (glyphs
@@ -191,6 +200,8 @@ const pickMode = await inlineScript(
     <svg
       class="sprite"
       data-sprite
+      data-charlie="sit"
+      data-flo="sit"
       viewBox={`0 0 ${PARTY.width} ${PARTY.height}`}
       style={`--pw:${PARTY.width};--ph:${PARTY.height};--px:${PARTY.player};--pcx:${PARTY.player + 6.5}`}
       shape-rendering="crispEdges"

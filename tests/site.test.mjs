@@ -591,3 +591,13 @@ test('fonts: latin subset only, preloaded for first paint', () => eachPage((doc)
 test('off-screen locations stop animating', () => {
   assert.match(allCss(), /\.loc\.offscreen \*[^{]*\{[^}]*animation-play-state:\s*paused/);
 });
+
+test('each rabbit has its own idle poses', () => {
+  const css = allCss();
+  for (const who of ['charlie', 'flo']) {
+    for (const pose of ['sit', 'rest', 'beg', 'scratch']) {
+      assert.ok(html.includes(`class="f f-${who}-${pose}"`), `missing ${who} ${pose} frame`);
+      assert.ok(css.includes(`[data-${who}='${pose}'] .f-${who}-${pose}`) || css.includes(`[data-${who}=${pose}] .f-${who}-${pose}`), `no CSS for ${who} ${pose}`);
+    }
+  }
+});

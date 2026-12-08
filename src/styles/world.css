@@ -336,7 +336,27 @@ html:not(.world-on) .detail {
   animation: blink 0.5s steps(1, end) -0.25s infinite;
 }
 
+/* a standing rabbit reaches: paws forward, then higher */
+.reach-a {
+  animation: blink 0.8s steps(1, end) infinite;
+}
+
+.reach-b {
+  animation: blink 0.8s steps(1, end) -0.4s infinite;
+}
+
+/* an ear scratch is quick */
+.scratch-a {
+  animation: blink 0.24s steps(1, end) infinite;
+}
+
+.scratch-b {
+  animation: blink 0.24s steps(1, end) -0.12s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .reach-b,
+  .scratch-b,
   .type-b {
     opacity: 0;
   }
@@ -776,11 +796,18 @@ html.stroll-on .sprite {
   transform-origin: 50% 50%;
 }
 
-/* Stopped: player one turns to face you; Charlie and Flo sit, then after a
-   while (.resting) flop down. Walking: legs alternate, the rabbits hop in turn. */
+/* Stopped: player one turns to face you; each rabbit shows its own pose
+   (data-charlie / data-flo: sit, rest, beg or scratch; scripts/party.ts).
+   Walking: legs alternate, the rabbits hop in turn. */
 .sprite:not(.walking) .f-front,
-.sprite:not(.walking):not(.resting) :is(.f-charlie-sit, .f-flo-sit),
-.sprite.resting:not(.walking) :is(.f-charlie-rest, .f-flo-rest),
+.sprite:not(.walking)[data-charlie='sit'] .f-charlie-sit,
+.sprite:not(.walking)[data-charlie='rest'] .f-charlie-rest,
+.sprite:not(.walking)[data-charlie='beg'] .f-charlie-beg,
+.sprite:not(.walking)[data-charlie='scratch'] .f-charlie-scratch,
+.sprite:not(.walking)[data-flo='sit'] .f-flo-sit,
+.sprite:not(.walking)[data-flo='rest'] .f-flo-rest,
+.sprite:not(.walking)[data-flo='beg'] .f-flo-beg,
+.sprite:not(.walking)[data-flo='scratch'] .f-flo-scratch,
 .sprite.walking[data-frame='a'] :is(.f-stepA, .f-charlie-hop, .f-flo-sit),
 .sprite.walking[data-frame='b'] :is(.f-stepB, .f-charlie-sit, .f-flo-hop) {
   display: inline;
