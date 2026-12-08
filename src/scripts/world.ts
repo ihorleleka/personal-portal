@@ -1,7 +1,10 @@
 // Side-scroller camera: maps vertical scroll inside the world section to a
 // horizontal pan, with parallax layers and a walking player sprite.
 // Without JS, without popover support, on small/portrait screens or with
-// reduced motion the page stays in its stacked "postcard" layout.
+// reduced motion the page stays in its stacked "postcard" layout. There the
+// party walks across whichever scene is on screen as the page scrolls
+// (unless reduced motion is preferred). In world mode, holding the left and
+// right arrow keys walks the party too.
 import { WORLD_QUERY } from '../world/mode';
 
 const LOGICAL_H = 180;
@@ -11,6 +14,10 @@ const STEP_MS = 260;
 const STOP_MS = 150;
 /** Idle time before Charlie and Flo lie down. */
 const REST_MS = 5000;
+/** Arrow-key walking speed, logical px per second. */
+const WALK_SPEED = 80;
+/** A single arrow-key tap moves at least this far, logical px. */
+const TAP_STEP = 8;
 
 export function initWorld(): void {
   const root = document.documentElement;
@@ -33,10 +40,15 @@ export function initWorld(): void {
     id: el.id,
     x: Number(el.style.getPropertyValue('--x')),
   }));
+  const scenes = [...track.querySelectorAll<HTMLElement>('.loc-scene')];
+  const motionOk = window.matchMedia('(prefers-reduced-motion: no-preference)');
   const navLinks = [...document.querySelectorAll<HTMLAnchorElement>('nav a[href^="/#"]')];
   const worldW = Number(world.dataset.width);
 
   let on = false;
+  let pc = false; // postcard stroll active
+  let pcScene: HTMLElement | null = null;
+  let pcX = -1;
   let s = 1; // CSS px per logical px
   let headerH = 0;
   let maxCam = 0;
@@ -117,10 +129,42 @@ export function initWorld(): void {
     }
   }
 
+  /**
+   * Postcard stroll: the party stands on the ground of the scene nearest the
+   * middle of the screen and walks across it as that scene scrolls by.
+   */
+  function stroll(): void {
+    ticking = false;
+    if (!pc) return;
+    const vh = window.innerHeight;
+    let best: HTMLElement | null = null;
+    let bestD = Infinity;
+    for (const el of scenes) {
+      const r = el.getBoundingClientRect();
+      const d = Math.abs(r.top + r.height / 2 - vh / 2);
+      if (d < bestD) [best, bestD] = [el, d];
+    }
+    if (!best) return;
+    const r = best.getBoundingClientRect();
+    const u = r.height / LOGICAL_H; // scenes are cropped to fill their height
+    const room = Math.max(0, r.width - Number(sprite!.style.getPropertyValue('--pw') || 0) * u);
+    const p = Math.max(0, Math.min(1, (vh - r.top) / (vh + r.height)));
+    const x = Math.round(p * room);
+    if (best !== pcScene) {
+      pcScene = best;
+      best.append(sprite!);
+      pcX = -1;
+    }
+    sprite!.style.setProperty('--u', `${u}px`);
+    sprite!.style.setProperty('--sx', `${x}px`);
+    if (pcX >= 0 && x !== pcX) walk(x - pcX);
+    pcX = x;
+  }
+
   function onScroll(): void {
-    if (!ticking) {
+    if (!ticking && (on || pc)) {
       ticking = true;
-      requestAnimationFrame(update);
+      requestAnimationFrame(on ? update : stroll);
     }
   }
 
@@ -128,6 +172,7 @@ export function initWorld(): void {
     const want = supported && mq.matches;
     on = want;
     root.classList.toggle('world-on', want);
+    setStroll(!want && motionOk.matches);
     if (want) {
       layout();
       stop(); // start the rest countdown on arrival too
@@ -136,6 +181,21 @@ export function initWorld(): void {
       track!.style.transform = '';
       for (const l of layers) l.el.style.transform = '';
       for (const a of navLinks) a.removeAttribute('aria-current');
+    }
+  }
+
+  function setStroll(want: boolean): void {
+    pc = want;
+    root.classList.toggle('stroll-on', want);
+    pcScene = null;
+    pcX = -1;
+    if (want) {
+      stroll();
+      stop();
+    } else {
+      sprite!.style.removeProperty('--u');
+      sprite!.style.removeProperty('--sx');
+      if (sprite!.parentElement !== vp) vp!.append(sprite!);
     }
   }
 
@@ -177,9 +237,56 @@ export function initWorld(): void {
     update();
   });
 
+  // Keyboard: hold ← / → to walk the party through the world (world mode
+  // only). Modified keys (Alt+← is browser Back), form fields and open detail
+  // panels keep their usual arrow-key behaviour.
+  const held = new Set<string>();
+  let walkRaf = 0;
+  let walkLast = 0;
+  let kx = 0; // camera position with sub-pixel precision while walking
+
+  function keyStep(px: number): void {
+    kx = Math.max(0, Math.min(maxCam, kx + px));
+    window.scrollTo({ top: scrollFor(kx), behavior: 'instant' });
+    update();
+  }
+
+  function keyWalk(now: number): void {
+    const dir = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
+    if (!on || held.size === 0) {
+      walkRaf = 0;
+      return;
+    }
+    const dt = Math.min(0.05, (now - walkLast) / 1000);
+    walkLast = now;
+    if (dir) keyStep(dir * WALK_SPEED * s * dt);
+    walkRaf = requestAnimationFrame(keyWalk);
+  }
+
+  const editable = (t: EventTarget | null) =>
+    t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+  document.addEventListener('keydown', (e) => {
+    if (!on || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || editable(e.target)) return;
+    if (document.querySelector(':popover-open')) return;
+    e.preventDefault();
+    held.add(e.key);
+    if (!walkRaf) {
+      kx = Math.max(0, cam);
+      walkLast = performance.now();
+      walkRaf = requestAnimationFrame(keyWalk);
+    }
+    // a quick tap may end before the next frame: step at once
+    if (!e.repeat) keyStep((e.key === 'ArrowRight' ? 1 : -1) * TAP_STEP * s);
+  });
+  document.addEventListener('keyup', (e) => held.delete(e.key));
+  window.addEventListener('blur', () => held.clear());
+
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', () => on && layout());
+  window.addEventListener('resize', () => (on ? layout() : pc && stroll()));
   mq.addEventListener('change', setMode);
+  motionOk.addEventListener('change', setMode);
   setMode();
   if (window.location.hash) goTo(window.location.hash.slice(1), false);
   // fonts change the header height

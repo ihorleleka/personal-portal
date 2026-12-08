@@ -40,6 +40,8 @@ and a screen reader, without motion, and at 320 px width.
 - No content that exists only in world mode or only as pixels.
 - No flashing above three times a second over a large area.
 - No hover-only or pointer-only interactions.
+- Do not take over arrow keys with a modifier (Alt+← is Back), inside form
+  fields, or while a detail popover is open.
 
 ## Evidence
 

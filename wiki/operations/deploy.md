@@ -8,35 +8,58 @@ applies_to:
   - deployment
 ---
 
-# Deploy to Cloudflare Pages
+# Deploy to Cloudflare
 
 ## Use this when
 
-You set up, change or debug the production deployment of ihorleleka.dev.
+You set up, change or debug the production deployment of ihorleleka.dev, or the Cloudflare build fails.
 
 ## Steps
 
 1. Run `npm test` locally; it builds and checks `dist/`.
-2. The Cloudflare Pages project is connected to the GitHub repository: preset
-   Astro, build command `npm run build`, output directory `dist`. Set
-   `NODE_VERSION=24` only if Pages ignores `.nvmrc`.
+2. Cloudflare builds from the GitHub repository with build command
+   `npm run build` and deploy command `npx wrangler deploy`, root `/`.
+   `wrangler.jsonc` serves `dist/` as static assets (no Worker code) with the
+   404 page for unknown paths; its `name` (`personal-portal`) must match the
+   project name in the dashboard. `public/_headers` sets security and cache
+   headers. Set `NODE_VERSION=24` only if the build ignores `.nvmrc`.
 3. Every push to the production branch redeploys; other branches get preview
-   URLs.
+   versions.
 4. Custom domain: the domain is on Cloudflare Registrar, so add it under the
-   Pages project's Custom domains; DNS and TLS are created automatically.
+   Worker's Domains & Routes; DNS and TLS are created automatically.
    Optionally add `www` and redirect it to the apex.
+
+## Content Security Policy
+
+- Astro's `security.csp` (in `astro.config.mjs`) writes a per-page CSP
+  `<meta>` with `default-src 'none'` and SHA-256 hashes for the scripts and
+  styles it bundles. Inline style attributes are allowed via
+  `style-src-attr 'unsafe-inline'` (scenes use `style="--x:…"`).
+- Astro does not hash `is:inline` scripts: render them with
+  `inlineScript(Astro, code)` from `src/csp.ts` and `set:html`, or the browser
+  blocks them. `define:vars` scripts cannot be hashed this way; avoid them.
+- `public/_headers` adds what a `<meta>` policy cannot: `frame-ancestors 'none'`
+  (plus `X-Frame-Options: DENY`). Browsers enforce both policies.
+- `tests/site.test.mjs` fails if an inline script is not in the policy.
+- Keep Cloudflare **JavaScript Detections** (Bot Fight Mode / Bot Management)
+  off for this zone. It injects an inline `window.__CF$cv$params=…` script whose
+  content changes per request, so no hash can allow it and the CSP blocks it
+  (console error "Executing inline script violates … script-src").
 
 ## Do not
 
-- Do not add server functions, third-party redirects or analytics snippets;
+- Do not add Worker code, a server adapter, server functions, third-party redirects or analytics snippets;
   the site stays fully static.
 
 ## Evidence
 
 - `README.md`
+- `wrangler.jsonc`
+- `public/_headers`
+- `src/csp.ts`
 - `astro.config.mjs`
 - `.nvmrc`
 
 ## Retrieval hints
 
-deploy, cloudflare pages, custom domain, dns, production, preview url, node version
+deploy, cloudflare, wrangler, workers static assets, cloudflare pages, custom domain, dns, production, preview url, node version

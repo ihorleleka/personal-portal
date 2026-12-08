@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const html = readFileSync('dist/index.html', 'utf8');
 
@@ -540,4 +541,46 @@ test('page weight budget', async () => {
   const { gzipSync } = await import('node:zlib');
   const gz = gzipSync(readFileSync('dist/index.html')).length;
   assert.ok(gz <= 120 * 1024, `index.html is ${Math.round(gz / 1024)} KB gzipped (budget 120 KB)`);
+});
+
+test('content security policy: hashed inline scripts, no unsafe-inline scripts', () => eachPage((doc) => {
+  const m = doc.match(/<meta http-equiv="content-security-policy" content="([^"]+)"/);
+  assert.ok(m, 'CSP meta missing');
+  const policy = Object.fromEntries(
+    m[1].split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+      const [name, ...values] = d.split(/\s+/);
+      return [name, values];
+    }),
+  );
+  assert.deepEqual(policy['default-src'], ["'none'"]);
+  assert.ok(!policy['script-src'].includes("'unsafe-inline'"), 'script-src allows unsafe-inline');
+  assert.ok(!policy['script-src'].includes("'unsafe-eval'"), 'script-src allows unsafe-eval');
+  // every inline script must be covered by a hash (JSON-LD is data, not run)
+  const inline = [...doc.matchAll(/<script(?![^>]*\b(?:src=|type="application\/ld\+json"))[^>]*>([\s\S]*?)<\/script>/gi)].map((s) => s[1]);
+  for (const body of inline) {
+    const hash = `'sha256-${createHash('sha256').update(body).digest('base64')}'`;
+    assert.ok(policy['script-src'].includes(hash), `inline script not hashed: ${body.slice(0, 40)}`);
+  }
+}));
+
+test('_headers forbids framing', () => {
+  const headers = readFileSync('dist/_headers', 'utf8');
+  assert.match(headers, /Content-Security-Policy:[^\n]*frame-ancestors 'none'/);
+  assert.match(headers, /X-Frame-Options: DENY/);
+  // FLoC is gone; Chrome logs "Unrecognized feature" for it
+  assert.doesNotMatch(headers, /interest-cohort/);
+});
+
+test('postcard stroll: one party, gated on reduced motion', () => {
+  const css = allCss();
+  assert.match(css, /html\.stroll-on \.pc-only\s*\{[^}]*display:\s*none/, 'the still Lab party must hide while the party strolls');
+  assert.match(css, /html\.stroll-on \.sprite\s*\{[^}]*left:\s*var\(--sx/, 'strolling sprite must be placed by the script');
+  const world = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .map(([, attrs, body]) => {
+      const src = /\ssrc="([^"]+)"/.exec(attrs);
+      return src ? readFileSync(join('dist', src[1]), 'utf8') : body;
+    })
+    .find((s) => s.includes('stroll-on'));
+  assert.ok(world, 'world script must toggle stroll-on');
+  assert.match(world, /prefers-reduced-motion:\s*no-preference/, 'stroll must respect reduced motion');
 });

@@ -1,12 +1,14 @@
 ---
 import { nav, socials, profile } from '../data/site';
+import { inlineScript } from '../csp';
+
+// Restore a paused-motion choice before first paint (WCAG 2.2.2).
+const restoreMotion = await inlineScript(
+  Astro,
+  `try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('motion-off')}catch{}`,
+);
 ---
-<script is:inline>
-  // Restore a paused-motion choice before first paint (WCAG 2.2.2).
-  try {
-    if (localStorage.getItem('motion') === 'off') document.documentElement.classList.add('motion-off');
-  } catch {}
-</script>
+<script is:inline set:html={restoreMotion} />
 <header class="site-header">
   <nav class="wrap site-nav" aria-label="Primary">
     <a class="brand" href="/" aria-label={`IL — ${profile.name}, back to top`}>IL</a>

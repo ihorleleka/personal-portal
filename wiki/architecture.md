@@ -26,7 +26,16 @@ breakpoints that pick a mode.
   landscape screen, no reduced-motion preference) and the browser supports the
   Popover API.
 - Scenes show short headlines; details open on click as `popover` panels.
-- All art is drawn in code at build time; the only client script is the camera.
+- In postcard mode (phones, tablets in portrait) the same party sprite
+  "strolls": `html.stroll-on` moves it into the scene nearest the middle of the
+  screen and walks it across that scene as the page scrolls. It replaces the
+  still party at the Lab desk (`.pc-only`) and is off under reduced motion.
+  Desktop world mode is unchanged.
+- In world mode the left and right arrow keys walk the party (hold to walk,
+  tap for one step) by scrolling the page. Modified keys, form fields and an
+  open detail popover keep the browser's own arrow-key behaviour.
+- All art is drawn in code at build time; the only client script is the world
+  script (camera and party).
 
 ## Rationale
 

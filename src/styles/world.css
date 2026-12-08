@@ -736,6 +736,29 @@ html.world-on .sprite {
   display: none;
 }
 
+/* Postcard stroll (phones, tablets in portrait): the world script moves the
+   party into the scene on screen and sets --u (px per logical px) and --sx.
+   It replaces the still party drawn at the Lab desk. */
+html.stroll-on .pc-only {
+  display: none;
+}
+
+html:not(.world-on) .loc-scene {
+  position: relative;
+}
+
+html.stroll-on .sprite {
+  display: block;
+  position: absolute;
+  left: var(--sx, 0px);
+  bottom: calc(30 / 180 * 100%);
+  width: calc(var(--pw) * var(--u));
+  height: calc(var(--ph) * var(--u));
+  pointer-events: none;
+  image-rendering: pixelated;
+  transform-origin: 50% 50%;
+}
+
 /* Stopped: player one turns to face you; Charlie and Flo sit, then after a
    while (.resting) flop down. Walking: legs alternate, the rabbits hop in turn. */
 .sprite:not(.walking) .f-front,
