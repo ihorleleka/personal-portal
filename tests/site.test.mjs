@@ -540,6 +540,8 @@ test('content security policy: hashed inline scripts, no unsafe-inline scripts',
     }),
   );
   assert.deepEqual(policy['default-src'], ["'none'"]);
+  // Lighthouse fetches /robots.txt from the page; 'none' fails its SEO audit.
+  assert.deepEqual(policy['connect-src'], ["'self'"]);
   assert.ok(!policy['script-src'].includes("'unsafe-inline'"), 'script-src allows unsafe-inline');
   assert.ok(!policy['script-src'].includes("'unsafe-eval'"), 'script-src allows unsafe-eval');
   // every inline script must be covered by a hash (JSON-LD is data, not run)

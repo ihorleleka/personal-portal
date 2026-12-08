@@ -27,7 +27,9 @@ export default defineConfig({
         "base-uri 'none'",
         "form-action 'none'",
         "object-src 'none'",
-        "connect-src 'none'",
+        // 'self', not 'none': Lighthouse fetches /robots.txt from the page and
+        // fails its SEO audit when blocked. Nothing in the site fetches.
+        "connect-src 'self'",
         "img-src 'self'",
         "font-src 'self'",
         "manifest-src 'self'",
