@@ -217,19 +217,6 @@ test('contrast AA', () => {
   }
 });
 
-function mediaBody(css, query) {
-  const m = new RegExp(`@media[^{]*${query}[^{]*\\{`).exec(css);
-  if (!m) return null;
-  let depth = 1;
-  let i = m.index + m[0].length;
-  const start = i;
-  for (; i < css.length && depth > 0; i++) {
-    if (css[i] === '{') depth++;
-    else if (css[i] === '}') depth--;
-  }
-  return css.slice(start, i - 1);
-}
-
 test('reduced motion and focus', () => {
   const css = allCss();
   const reduce = allMediaBodies(css, 'prefers-reduced-motion:\\s*reduce');

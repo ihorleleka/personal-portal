@@ -52,7 +52,7 @@ every build byte-identical.
 - `src/world/pixel.ts#Pix`
 - `src/world/scenery.ts#PARTY`
 - `src/world/scenery.ts#RABBIT_FRAMES`
-- `src/scripts/world.ts#REST_MS`
+- `src/scripts/party.ts#REST_MS`
 - `src/world/locations.ts#buildWorld`
 
 ## Retrieval hints

@@ -52,7 +52,8 @@ keeps content in one place and makes the fallback the safe default.
 - Covering every SDLC phase is a skill (the Delivery shop in the Market), not a
   location of its own; do not bring back a Stages section.
 - Coordinates are logical pixels (180 high, ground at 150); `--s` scales them.
-- Performance: CSS is inlined (`build.inlineStylesheets: 'always'`), fonts ship
+- Performance: CSS and scripts are inlined (`build.inlineStylesheets` and a
+  `vite.build.assetsInlineLimit` function that never inlines fonts), fonts ship
   the Latin subset only and are preloaded in `Base.astro`. Text outside Latin
   (Cyrillic, arrows) falls back to system fonts; add a subset if that changes.
   Locations off screen get `.offscreen` (IntersectionObserver in the world
@@ -65,7 +66,9 @@ keeps content in one place and makes the fallback the safe default.
 
 - `src/world/mode.ts#WORLD_QUERY`
 - `src/components/world/World.astro`
-- `src/scripts/world.ts#initWorld`
+- `src/scripts/world.ts#initWorld` (entry: picks the mode)
+- `src/scripts/camera.ts#createCamera`
+- `src/scripts/stroll.ts#createStroll`
 - `src/styles/world.css`
 - `docs/superpowers/specs/2026-12-08-side-scroller-world-design.md`
 

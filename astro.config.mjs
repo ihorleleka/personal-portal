@@ -8,6 +8,14 @@ export default defineConfig({
   // The CSS is small; inlining it removes a render-blocking request. Astro's
   // CSP hashes inlined <style> blocks.
   build: { inlineStylesheets: 'always' },
+  vite: {
+    build: {
+      // Inline the page scripts (a few KB) to save a request; Astro's CSP
+      // hashes them. Never inline fonts: they are preloaded, and font-src
+      // stays 'self' without data:.
+      assetsInlineLimit: (file) => (file.endsWith('.js') ? true : /\.woff2?$/.test(file) ? false : undefined),
+    },
+  },
   security: {
     // Astro hashes every inline <script> and <style> into a CSP <meta> per
     // page. Directives a <meta> policy cannot carry (frame-ancestors) live in
@@ -19,15 +27,15 @@ export default defineConfig({
         "base-uri 'none'",
         "form-action 'none'",
         "object-src 'none'",
-        "connect-src 'self'",
-        "img-src 'self' data:",
+        "connect-src 'none'",
+        "img-src 'self'",
         "font-src 'self'",
         "manifest-src 'self'",
         'upgrade-insecure-requests',
       ],
       styleDirective: {
         // Scenes are positioned with inline style="--x:…" custom properties.
-        resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }],
+        resources: [{ resource: "'unsafe-inline'", kind: 'attribute' }],
       },
     },
   },

@@ -28,7 +28,8 @@ a playful developer home, not a job-hunting page.
 - All copy lives in `src/data/site.ts`; edit copy there, not in components.
 - `src/world/` draws the scenery and sprites at build time as inline SVG.
 - `src/components/world/` renders the five locations; `src/scripts/world.ts`
-  drives the camera in world mode.
+  picks the mode and wires `camera.ts` (world mode), `stroll.ts` (postcard
+  mode) and `party.ts` (the walking sprite both share).
 - `npm test` builds and runs `node:test` checks against `dist/index.html`
   (content rules, accessibility, layout regressions, a 120 KB gzip budget).
 - Node 24 (`.nvmrc`). Designs live in `docs/superpowers/specs/`.

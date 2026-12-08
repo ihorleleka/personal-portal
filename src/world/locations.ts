@@ -1,4 +1,4 @@
-// The six locations of the side-scrolling world, left to right.
+// The five locations of the side-scrolling world, left to right.
 // Each location draws its own foreground; the sky and parallax skylines are
 // shared layers (see World.astro). Boxes are in location-local logical pixels
 // and position the HTML overlays (headings, hotspots) in world mode.
