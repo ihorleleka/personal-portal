@@ -41,6 +41,10 @@ You set up, change or debug the production deployment of ihorleleka.dev, or the 
 - `public/_headers` adds what a `<meta>` policy cannot: `frame-ancestors 'none'`
   (plus `X-Frame-Options: DENY`). Browsers enforce both policies.
 - `tests/site.test.mjs` fails if an inline script is not in the policy.
+- Keep Cloudflare **JavaScript Detections** (Bot Fight Mode / Bot Management)
+  off for this zone. It injects an inline `window.__CF$cv$params=…` script whose
+  content changes per request, so no hash can allow it and the CSP blocks it
+  (console error "Executing inline script violates … script-src").
 
 ## Do not
 

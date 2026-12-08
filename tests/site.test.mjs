@@ -567,6 +567,8 @@ test('_headers forbids framing', () => {
   const headers = readFileSync('dist/_headers', 'utf8');
   assert.match(headers, /Content-Security-Policy:[^\n]*frame-ancestors 'none'/);
   assert.match(headers, /X-Frame-Options: DENY/);
+  // FLoC is gone; Chrome logs "Unrecognized feature" for it
+  assert.doesNotMatch(headers, /interest-cohort/);
 });
 
 test('postcard stroll: one party, gated on reduced motion', () => {
