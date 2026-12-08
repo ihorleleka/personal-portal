@@ -35,6 +35,8 @@ You set up, change or debug the production deployment of ihorleleka.dev, or the 
   `<meta>` with `default-src 'none'` and SHA-256 hashes for the scripts and
   styles it bundles. Inline style attributes are allowed via
   `style-src-attr 'unsafe-inline'` (scenes use `style="--x:…"`).
+  `connect-src` stays `'self'`, not `'none'`: Lighthouse fetches
+  `/robots.txt` from inside the page and fails its SEO audit when blocked.
 - Astro does not hash `is:inline` scripts: render them with
   `inlineScript(Astro, code)` from `src/csp.ts` and `set:html`, or the browser
   blocks them. `define:vars` scripts cannot be hashed this way; avoid them.
