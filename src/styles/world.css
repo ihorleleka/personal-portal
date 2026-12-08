@@ -237,6 +237,14 @@ html:not(.world-on) .detail {
 
 /* ------------------------------------------------------- ambient animation */
 
+/* Off-screen locations (set by the world script) stop animating: paused
+   animations cost nothing per frame. */
+.loc.offscreen *,
+.loc.offscreen *::before,
+.loc.offscreen *::after {
+  animation-play-state: paused;
+}
+
 @keyframes blink {
   50% {
     opacity: 0;

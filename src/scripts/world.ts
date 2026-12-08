@@ -28,6 +28,7 @@ export function initWorld(): void {
   if (!world || !vp || !track || !sprite) return;
 
   typeBootLine();
+  pauseOffscreen(track);
 
   const mq = window.matchMedia(WORLD_QUERY);
   const supported = 'popover' in HTMLElement.prototype;
@@ -295,6 +296,23 @@ export function initWorld(): void {
   if (window.location.hash) goTo(window.location.hash.slice(1), false);
   // fonts change the header height
   document.fonts?.ready.then(() => on && layout());
+}
+
+/**
+ * Pauses the ambient animation (stars, neon, cars, arcade screens) of every
+ * location that is off screen, so the browser does not restyle them on each
+ * frame; it resumes shortly before the location scrolls into view. Works in
+ * both modes: the observer sees through the world camera's transform and clip.
+ */
+function pauseOffscreen(track: HTMLElement): void {
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) e.target.classList.toggle('offscreen', !e.isIntersecting);
+    },
+    { rootMargin: '25% 25%' },
+  );
+  for (const loc of track.querySelectorAll('.loc')) io.observe(loc);
 }
 
 /**

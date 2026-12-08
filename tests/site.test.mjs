@@ -600,3 +600,7 @@ test('fonts: latin subset only, preloaded for first paint', () => eachPage((doc)
   }
   assert.doesNotMatch(doc, /cyrillic|greek|vietnamese|latin-ext/, 'unused font subsets shipped');
 }));
+
+test('off-screen locations stop animating', () => {
+  assert.match(allCss(), /\.loc\.offscreen \*[^{]*\{[^}]*animation-play-state:\s*paused/);
+});
