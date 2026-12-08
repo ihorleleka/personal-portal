@@ -1,0 +1,40 @@
+---
+import type { Box } from '../../world/locations';
+
+// One hotspot in the world and the detail it opens.
+// World mode: the button sits over its scene object and opens the detail as a
+// popover. Postcard mode: the button is hidden and the detail renders inline.
+interface Props {
+  id: string;
+  box: Box;
+  /** Visible heading of the detail panel. */
+  heading: string;
+  /** Visible hotspot label; defaults to the heading. */
+  label?: string;
+  kicker?: string;
+}
+
+const { id, box, heading, label = heading, kicker } = Astro.props;
+// Allow line breaks after dots and at camelCase humps (IL.RulesBasedOutputCache)
+// so long names wrap at word-ish boundaries inside small plates.
+const parts = label.split(/(?<=\.)|(?<=[a-z])(?=[A-Z])/);
+---
+<div class="item">
+  <button
+    type="button"
+    class="spot"
+    popovertarget={id}
+    style={`--bx:${box.x};--by:${box.y};--bw:${box.w};--bh:${box.h}`}
+  >
+    <span class="plate">{kicker && <span class="kicker">{kicker}</span>} {parts.map((part, i) => (i ? <Fragment><wbr />{part}</Fragment> : part))}</span>
+  </button>
+  <div id={id} class="detail" popover role="group" aria-labelledby={`${id}-h`}>
+    <div class="detail-head">
+      <h3 id={`${id}-h`}>{kicker && <span class="kicker">{kicker}</span>} {heading}</h3>
+      <button type="button" class="detail-close" popovertarget={id} popovertargetaction="hide" aria-label={`Close ${heading}`}>X</button>
+    </div>
+    <div class="detail-body">
+      <slot />
+    </div>
+  </div>
+</div>

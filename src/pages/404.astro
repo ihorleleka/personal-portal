@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import { profile } from '../data/site';
+---
+<Base title={`404 · ${profile.name}`} description="Level not found. This page does not exist." noindex>
+  <section class="over" aria-labelledby="over-title">
+    <div class="panel over-panel">
+      <p class="pixel over-code">Error 404</p>
+      <h1 id="over-title">Game over</h1>
+      <p class="over-text">Level not found. The page you were looking for does not exist, or it was moved to another stage.</p>
+      <a class="btn" href="/">Back to start</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .over {
+    padding-block: 3rem;
+  }
+  .over-panel {
+    max-width: 36rem;
+    margin-inline: auto;
+    border-color: var(--magenta);
+    text-align: center;
+  }
+  .over-code {
+    margin: 0 0 1rem;
+    font-size: 0.7rem;
+    color: var(--magenta);
+  }
+  h1 {
+    color: var(--magenta);
+  }
+  .over-text {
+    margin-bottom: 1.5rem;
+  }
+</style>

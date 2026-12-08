@@ -1,0 +1,19 @@
+{
+  "mcp": {
+    "wiki-manager": {
+      "type": "local",
+      "enabled": true,
+      "timeout": 150000,
+      "command": [
+        "node",
+        ".agents/run-wiki-manager.mcp.js"
+      ]
+    }
+  }
+,
+  "instructions": [
+    "AGENTS.md"
+  ]
+,
+  "$schema": "https://opencode.ai/config.json"
+}

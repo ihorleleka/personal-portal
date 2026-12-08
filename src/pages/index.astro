@@ -1,0 +1,8 @@
+---
+import Base from '../layouts/Base.astro';
+import World from '../components/world/World.astro';
+import { homeMeta, homeStructuredData } from '../seo/meta';
+---
+<Base title={homeMeta.title} description={homeMeta.description} structuredData={homeStructuredData()} wide>
+  <World />
+</Base>

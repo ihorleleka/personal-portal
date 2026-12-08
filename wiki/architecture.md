@@ -1,0 +1,57 @@
+---
+id: architecture
+kind: decision
+scope: project-specific
+status: active
+last_verified: 2026-12-08
+applies_to:
+  - world
+---
+
+# Architecture: One World, Two Modes
+
+## Use this when
+
+You change the home page layout, the scroll behaviour, the detail panels, or the
+breakpoints that pick a mode.
+
+## Decision
+
+- The home page is one continuous 16-bit world, read as a side-scroller:
+  vertical scroll pans a camera right through five locations (Lab, Rooftop,
+  Market, Arcade, Exit) with parallax sky, far and mid layers.
+- One markup serves two modes. **Postcard mode** is the default: locations stack
+  as scenes and every detail panel shows inline. **World mode** is opt-in at
+  runtime: `html.world-on` is set only when `WORLD_QUERY` matches (large
+  landscape screen, no reduced-motion preference) and the browser supports the
+  Popover API.
+- Scenes show short headlines; details open on click as `popover` panels.
+- All art is drawn in code at build time; the only client script is the camera.
+
+## Rationale
+
+The world is the point of the redesign, but phones, reduced motion, no-JS and
+older browsers must still get every word. Deciding the mode from one markup
+keeps content in one place and makes the fallback the safe default.
+
+## Consequences
+
+- Never put content only in world mode; postcard CSS must keep popovers inline.
+- Keep `WORLD_QUERY` in `src/world/mode.ts` the single source for both the early
+  inline script and `initWorld()`.
+- The Lab section keeps `id="hero"`; nav links stay root-relative (`/#about`).
+- Covering every SDLC phase is a skill (the Delivery shop in the Market), not a
+  location of its own; do not bring back a Stages section.
+- Coordinates are logical pixels (180 high, ground at 150); `--s` scales them.
+
+## Evidence
+
+- `src/world/mode.ts#WORLD_QUERY`
+- `src/components/world/World.astro`
+- `src/scripts/world.ts#initWorld`
+- `src/styles/world.css`
+- `docs/superpowers/specs/2026-12-08-side-scroller-world-design.md`
+
+## Retrieval hints
+
+world mode, postcard mode, side scroller, camera, parallax, popover, reduced motion, breakpoint, world-on

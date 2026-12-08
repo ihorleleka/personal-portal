@@ -1,0 +1,31 @@
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0b0814;
+  --panel: #160f26;
+  --panel-edge: #2c1d4d;
+
+  /* Text */
+  --text: #e8e4f5;
+  --muted: #a9a0c8;
+
+  /* Neon accents */
+  --green: #39ff88;
+  --purple: #a855ff;
+  --cyan: #22e1ff;
+  --magenta: #ff3dcb;
+
+  /* Type */
+  --font-pixel: 'Press Start 2P', ui-monospace, 'Courier New', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* Chunky pixel geometry: square corners, hard offset shadows */
+  --border: 4px;
+  --border-thin: 2px;
+  --shadow: 6px 6px 0 #000;
+  --shadow-small: 3px 3px 0 #000;
+
+  --max-width: 60rem;
+  --space: 1rem;
+}

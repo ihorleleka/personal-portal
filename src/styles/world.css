@@ -1,0 +1,760 @@
+/* ==========================================================================
+   The side-scrolling world.
+   Default (no class): "postcard" mode, a vertical stack of still scenes with
+   all text inline. html.world-on: desktop side-scroller (see scripts/world.ts).
+   ========================================================================== */
+
+:root {
+  --s: 4; /* CSS px per logical px, set by the world script */
+  --u: calc(var(--s) * 1px);
+  --hh: 0px;
+}
+
+.world-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------- postcards */
+
+.world-bg,
+.sprite,
+.spot,
+.detail-close,
+.hint {
+  display: none;
+}
+
+main section.loc {
+  width: 100%;
+  max-width: var(--max-width);
+  margin-inline: auto;
+  padding: 1.5rem 1rem 2.5rem;
+}
+
+.loc-scene {
+  aspect-ratio: var(--w) / 180;
+  border: var(--border) solid #000;
+  box-shadow: var(--shadow);
+  background: #06040f;
+  overflow: hidden;
+}
+
+@media (max-width: 48rem) {
+  .loc-scene {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.loc-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.loc-title {
+  margin-top: 1.25rem;
+}
+
+.sign h2 {
+  margin-bottom: 0.4rem;
+}
+
+.headline {
+  color: var(--text);
+  font-weight: 700;
+  margin: 0;
+}
+
+.loc-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.loc--about .loc-items {
+  grid-template-columns: 1fr;
+}
+
+
+/* Detail panels: popovers in world mode, plain inline panels here. The
+   author styles below override the UA popover rules (display: none etc.). */
+html:not(.world-on) .detail {
+  display: block;
+  position: static;
+  inset: auto;
+  width: auto;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+  padding: 1rem;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--border-thin) solid var(--panel-edge);
+  box-shadow: var(--shadow-small);
+}
+
+.detail-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.detail h3 {
+  margin-bottom: 0.6rem;
+}
+
+.detail-body p {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.detail-body > :last-child {
+  margin-bottom: 0;
+}
+
+.kicker {
+  color: var(--green);
+  margin-right: 0.35em;
+}
+
+.detail-body .cleared {
+  margin-bottom: 0.4rem;
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  color: var(--green);
+  text-transform: uppercase;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: 0.6rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.stat {
+  border-left: var(--border) solid var(--purple);
+  padding-left: 0.6rem;
+}
+
+.stat dt {
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.stat dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 0.2rem 0.55rem;
+  background: var(--bg);
+  border: var(--border-thin) solid var(--green);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* Lab HUD */
+.hud .boot {
+  margin: 0 0 0.75rem;
+  color: var(--green);
+  font-size: 0.875rem;
+}
+
+.hud h1 {
+  margin-bottom: 0.5rem;
+}
+
+.cursor {
+  margin-left: 0.15em;
+  color: var(--green);
+  animation: blink 1s steps(1, end) infinite;
+}
+
+.hud .role {
+  color: var(--lilac, #c98cff);
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.hud .tagline {
+  margin-bottom: 1rem;
+}
+
+/* Exit links */
+.neon-link {
+  display: inline-block;
+  margin: 1rem 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  border: var(--border-thin) solid currentColor;
+  background: var(--ink, #0b0814);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.neon-link--green {
+  color: var(--green);
+}
+
+.neon-link--purple {
+  color: #c98cff;
+}
+
+.neon-link:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* ------------------------------------------------------- ambient animation */
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes flicker {
+  0%,
+  91%,
+  100% {
+    opacity: 1;
+  }
+  93% {
+    opacity: 0.35;
+  }
+  95% {
+    opacity: 0.9;
+  }
+  96% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes drive-r {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(260px);
+  }
+}
+
+@keyframes drive-l {
+  from {
+    transform: translateX(160px);
+  }
+  to {
+    transform: translateX(-160px);
+  }
+}
+
+.loc-scene .tw-a,
+.layer .tw-a {
+  animation: twinkle 3.2s steps(2, end) infinite;
+}
+
+.loc-scene .tw-b,
+.layer .tw-b {
+  animation: twinkle 2.1s steps(2, end) 0.7s infinite;
+}
+
+.bl-a {
+  animation: blink 1.3s steps(1, end) infinite;
+}
+
+.bl-b {
+  animation: blink 2.2s steps(1, end) 0.4s infinite;
+}
+
+.bl-c {
+  animation: blink 3.7s steps(1, end) 1.1s infinite;
+}
+
+.flick,
+.neon {
+  animation: flicker 5s steps(1, end) infinite;
+}
+
+.neon {
+  animation-duration: 7s;
+}
+
+.scr {
+  animation: twinkle 0.9s steps(2, end) infinite;
+}
+
+/* two-frame loop: the unicorn's hooves */
+.type-a {
+  animation: blink 0.5s steps(1, end) infinite;
+}
+
+.type-b {
+  animation: blink 0.5s steps(1, end) -0.25s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .type-b {
+    opacity: 0;
+  }
+}
+
+/* arcade attract screens: 8 frames, 200 ms each; .af<k> is visible only in
+   its own eighth of the cycle. Reduced motion stops animation globally, so
+   only the first frame stays on. */
+.af {
+  opacity: 0;
+  animation: aframe 1.6s steps(1, end) infinite;
+}
+.af0 {
+  animation-delay: 0s;
+}
+
+.af1 {
+  animation-delay: -1.4s;
+}
+
+.af2 {
+  animation-delay: -1.2s;
+}
+
+.af3 {
+  animation-delay: -1.0s;
+}
+
+.af4 {
+  animation-delay: -0.8s;
+}
+
+.af5 {
+  animation-delay: -0.6s;
+}
+
+.af6 {
+  animation-delay: -0.4s;
+}
+
+.af7 {
+  animation-delay: -0.2s;
+}
+
+@keyframes aframe {
+  0% {
+    opacity: 1;
+  }
+  12.5%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .af0 {
+    opacity: 1;
+  }
+}
+
+.car-r {
+  animation: drive-r 9s steps(160, end) infinite;
+}
+
+.car-l {
+  animation: drive-l 12s steps(160, end) infinite;
+}
+
+/* --------------------------------------------------------------- world mode */
+
+html.world-on main#main {
+  padding-block: 0;
+}
+
+html.world-on .world {
+  position: relative;
+}
+
+html.world-on .world-vp {
+  position: sticky;
+  top: var(--hh);
+  height: calc(100vh - var(--hh));
+  overflow: clip;
+  background: #06040f;
+}
+
+html.world-on .world-bg {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+
+html.world-on .layer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 100%;
+}
+
+html.world-on .layer-sky {
+  width: 100%;
+}
+
+html.world-on .layer-far,
+html.world-on .layer-mid {
+  width: calc(var(--lw) * var(--u));
+  will-change: transform;
+}
+
+html.world-on .world-track {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--W) * var(--u));
+  will-change: transform;
+}
+
+html.world-on main section.loc {
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) * var(--u));
+  width: calc(var(--w) * var(--u));
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+html.world-on .loc-scene {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+
+html.world-on .pc-bg,
+html.world-on .pc-only {
+  display: none;
+}
+
+/* Overlays placed in logical coordinates of their location */
+html.world-on .loc-title,
+html.world-on .spot,
+html.world-on .neon-link {
+  position: absolute;
+  left: calc(var(--bx) / var(--w) * 100%);
+  top: calc(var(--by) / 180 * 100%);
+  width: calc(var(--bw) / var(--w) * 100%);
+  height: calc(var(--bh) / 180 * 100%);
+  margin: 0;
+}
+
+html.world-on .loc-items {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* .loc-items lets clicks fall through to the scene; everything interactive
+   inside it, including the open detail panels (popovers inherit this from
+   their DOM parent), must opt back in. */
+html.world-on .spot,
+html.world-on .neon-link,
+html.world-on .loc-title,
+html.world-on .detail {
+  pointer-events: auto;
+}
+
+/* Signs: heading + headline centred in their neon frame */
+html.world-on .sign {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 1.5);
+  padding: calc(var(--u) * 2) calc(var(--u) * 4);
+  text-align: center;
+}
+
+html.world-on .sign h2 {
+  margin: 0;
+  font-size: clamp(0.8rem, calc(var(--u) * 4.5), 1.6rem);
+  color: var(--text);
+  text-shadow:
+    0 0 6px var(--purple),
+    3px 3px 0 #000;
+}
+
+html.world-on .sign .headline {
+  font-size: clamp(0.75rem, calc(var(--u) * 3.4), 1.15rem);
+  line-height: 1.35;
+  text-shadow: 2px 2px 0 #000;
+}
+
+html.world-on .loc--about .sign {
+  justify-items: start;
+  text-align: left;
+  align-content: start;
+  padding: calc(var(--u) * 2);
+}
+
+html.world-on .loc--skills .sign h2 {
+  text-shadow:
+    0 0 8px var(--cyan),
+    3px 3px 0 #000;
+}
+
+html.world-on .loc--built .sign h2 {
+  text-shadow:
+    0 0 8px var(--magenta),
+    3px 3px 0 #000;
+}
+
+html.world-on .loc--links .sign {
+  justify-items: start;
+  text-align: left;
+}
+
+/* Lab HUD panel */
+html.world-on .loc--hero .loc-title {
+  height: auto;
+}
+
+html.world-on .hud {
+  padding: clamp(0.75rem, calc(var(--u) * 4), 1.5rem);
+  background: rgba(11, 8, 20, 0.86);
+  border: var(--border-thin) solid var(--green);
+  box-shadow:
+    var(--shadow),
+    0 0 18px rgba(57, 255, 136, 0.25);
+}
+
+html.world-on .hud h1 {
+  font-size: clamp(1.1rem, calc(var(--u) * 6.5), 2.4rem);
+}
+
+html.world-on .hud .tagline,
+html.world-on .hud .role {
+  font-size: clamp(0.8rem, calc(var(--u) * 3.4), 1.05rem);
+  line-height: 1.5;
+}
+
+html.world-on .hint {
+  display: block;
+  margin: 1rem 0 0;
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  color: var(--amber, #ffcf5a);
+  text-transform: uppercase;
+  animation: blink 1.6s steps(1, end) infinite;
+}
+
+/* Hotspots */
+html.world-on .spot {
+  display: grid;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+html.world-on .plate {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  justify-self: center;
+  width: calc(100% - var(--u) * 2);
+  max-height: 100%;
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.5);
+  overflow: hidden;
+  background: rgba(11, 8, 20, 0.78);
+  font-family: var(--font-pixel);
+  font-size: clamp(0.6rem, calc(var(--u) * 2.4), 0.8rem);
+  line-height: 1.45;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+  transition: transform 0.12s steps(2, end);
+}
+
+html.world-on .loc--built .plate {
+  align-self: start;
+  margin-top: calc(var(--u) * 1.5);
+  height: calc(var(--u) * 11);
+  width: calc(100% - var(--u) * 4);
+  padding: 0;
+  background: none;
+  color: var(--ink, #0b0814);
+  font-size: clamp(0.6rem, calc(var(--u) * 1.9), 0.7rem);
+  line-height: 1.25;
+}
+
+html.world-on .loc--about .plate {
+  width: auto;
+  justify-self: start;
+  margin-left: calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 3);
+  background: var(--green);
+  color: #000;
+  box-shadow: var(--shadow-small);
+}
+
+html.world-on .loc--about .spot:hover .plate,
+html.world-on .loc--about .spot:focus-visible .plate {
+  background: var(--panel);
+}
+
+
+html.world-on .spot:hover .plate,
+html.world-on .spot:focus-visible .plate {
+  transform: translateY(-3px);
+  background: rgba(22, 15, 38, 0.95);
+  color: var(--green);
+  outline: var(--border-thin) solid var(--green);
+  box-shadow: 0 0 14px rgba(57, 255, 136, 0.45);
+}
+
+html.world-on .loc--built .spot:hover .plate,
+html.world-on .loc--built .spot:focus-visible .plate {
+  color: var(--green);
+}
+
+html.world-on .spot:focus-visible {
+  outline: none;
+}
+
+/* Exit neon links */
+html.world-on .neon-link {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: clamp(0.75rem, calc(var(--u) * 4), 1.4rem);
+  text-shadow:
+    0 0 8px currentColor,
+    3px 3px 0 #000;
+}
+
+html.world-on .neon-link:hover,
+html.world-on .neon-link:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+/* Detail popovers: a 16-bit RPG dialog box at the bottom of the screen */
+html.world-on .detail:popover-open {
+  position: fixed;
+  inset: auto 0 1.25rem;
+  width: min(46rem, calc(100vw - 2rem));
+  max-height: min(72vh, 36rem);
+  margin: 0 auto;
+  padding: 1rem 1.25rem 1.25rem;
+  overflow: auto;
+  color: var(--text);
+  background: var(--panel);
+  border: var(--border) solid var(--green);
+  box-shadow:
+    0 0 0 4px #000,
+    10px 10px 0 #000,
+    0 0 30px rgba(57, 255, 136, 0.25);
+}
+
+html.world-on .detail::backdrop {
+  background: rgba(5, 3, 10, 0.45);
+}
+
+html.world-on .detail-close {
+  display: inline-block;
+  flex: none;
+  padding: 0.35rem 0.55rem;
+  border: var(--border-thin) solid var(--green);
+  background: var(--bg);
+  color: var(--green);
+  box-shadow: var(--shadow-small);
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+
+html.world-on .detail-close:hover {
+  background: var(--green);
+  color: #000;
+}
+
+/* Player one */
+html.world-on .sprite {
+  display: block;
+  position: absolute;
+  /* player one stands at 47% of the screen; the rabbits trail behind */
+  left: calc(47% - var(--px) * var(--u));
+  bottom: calc(30 / 180 * 100%);
+  width: calc(var(--pw) * var(--u));
+  height: calc(var(--ph) * var(--u));
+  pointer-events: none;
+  transform-origin: calc(var(--pcx) / var(--pw) * 100%) 50%;
+}
+
+.sprite .f {
+  display: none;
+}
+
+/* Stopped: player one turns to face you; Charlie and Flo sit, then after a
+   while (.resting) flop down. Walking: legs alternate, the rabbits hop in turn. */
+.sprite:not(.walking) .f-front,
+.sprite:not(.walking):not(.resting) :is(.f-charlie-sit, .f-flo-sit),
+.sprite.resting:not(.walking) :is(.f-charlie-rest, .f-flo-rest),
+.sprite.walking[data-frame='a'] :is(.f-stepA, .f-charlie-hop, .f-flo-sit),
+.sprite.walking[data-frame='b'] :is(.f-stepB, .f-charlie-sit, .f-flo-hop) {
+  display: inline;
+}
+
+/* Walking back: the whole party turns round, rabbits still behind. */
+.sprite.left {
+  transform: scaleX(-1);
+}
+
+/* Nav: current location */
+html.world-on .site-nav ul a[aria-current='location'] {
+  color: var(--green);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}

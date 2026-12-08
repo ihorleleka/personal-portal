@@ -1,0 +1,38 @@
+---
+import type { LocationDef } from '../../world/locations';
+import { FAR, MID } from '../../world/scenery';
+
+interface Props {
+  loc: LocationDef;
+  labelledby: string;
+  /** Extra SVG drawn behind the foreground in postcard mode (e.g. the moon). */
+  backdrop?: string;
+}
+
+const { loc, labelledby, backdrop = '' } = Astro.props;
+const t = loc.title;
+---
+<section
+  id={loc.id}
+  class:list={['loc', `loc--${loc.id}`]}
+  style={`--x:${loc.x};--w:${loc.w}`}
+  aria-labelledby={labelledby}
+>
+  <div class="loc-scene" aria-hidden="true">
+    <svg viewBox={`0 0 ${loc.w} 180`} preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" focusable="false">
+      <g class="pc-bg">
+        <use href="#w-sky" />
+        <use href="#w-far" x={-Math.round(loc.x * FAR.speed)} />
+        <use href="#w-mid" x={-Math.round(loc.x * MID.speed)} />
+        <Fragment set:html={backdrop} />
+      </g>
+      <Fragment set:html={loc.svg} />
+    </svg>
+  </div>
+  <div class="loc-title" style={`--bx:${t.x};--by:${t.y};--bw:${t.w};--bh:${t.h}`}>
+    <slot name="title" />
+  </div>
+  <div class="loc-items">
+    <slot />
+  </div>
+</section>
