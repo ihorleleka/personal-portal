@@ -18,20 +18,25 @@ npm run check    # astro check (types)
 npm run build    # static output in dist/
 ```
 
-## Deploy to Cloudflare Pages
+## Deploy to Cloudflare
 
-1. In the Cloudflare dashboard go to **Workers & Pages → Create → Pages → Connect to Git** and pick the GitHub repository.
+The site is static. [`wrangler.jsonc`](wrangler.jsonc) serves `dist/` as Workers static assets (no Worker code), and [`public/_headers`](public/_headers) sets security and cache headers.
+
+1. In the Cloudflare dashboard go to **Workers & Pages → Create → Import a repository** and pick the GitHub repository.
 2. Build settings:
-   - Framework preset: **Astro**
    - Build command: `npm run build`
-   - Build output directory: `dist`
-   - Environment variable `NODE_VERSION=24`, only needed if Pages does not pick up `.nvmrc`.
-3. Save and deploy. Every push to the production branch redeploys; other branches get preview URLs.
+   - Deploy command: `npx wrangler deploy`
+   - Root directory: `/`
+   - The project name must be `personal-portal` (the `name` in `wrangler.jsonc`), or change one to match the other.
+   - Node 24 comes from `.nvmrc`; set `NODE_VERSION=24` only if the build ignores it.
+3. Save and deploy. Every push to the production branch redeploys; other branches get preview versions.
+
+To deploy by hand: `npm run build && npx wrangler deploy`.
 
 ### Custom domain
 
 `ihorleleka.dev` is registered at Cloudflare Registrar, so DNS is already on Cloudflare and records are created automatically.
 
-1. Open the Pages project → **Custom domains → Set up a custom domain**.
+1. Open the Worker → **Settings → Domains & Routes → Add → Custom domain**.
 2. Enter `ihorleleka.dev` and confirm. Cloudflare adds the DNS record and issues the TLS certificate (usually within a few minutes).
 3. Optionally add `www.ihorleleka.dev` the same way and redirect it to the apex domain.

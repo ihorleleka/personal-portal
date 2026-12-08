@@ -1,0 +1,13 @@
+{
+  // Static site served by Cloudflare Workers static assets: no Worker code.
+  // `npm run build` writes dist/; `npx wrangler deploy` uploads it.
+  // "name" must match the Workers project name in the Cloudflare dashboard.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "personal-portal",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths serve dist/404.html with a 404 status
+    "not_found_handling": "404-page"
+  }
+}
