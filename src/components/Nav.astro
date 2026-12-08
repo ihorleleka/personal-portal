@@ -1,0 +1,40 @@
+---
+import { nav, socials, profile } from '../data/site';
+---
+<script is:inline>
+  // Restore a paused-motion choice before first paint (WCAG 2.2.2).
+  try {
+    if (localStorage.getItem('motion') === 'off') document.documentElement.classList.add('motion-off');
+  } catch {}
+</script>
+<header class="site-header">
+  <nav class="wrap site-nav" aria-label="Primary">
+    <a class="brand" href="/" aria-label={`IL — ${profile.name}, back to top`}>IL</a>
+    <ul>
+      {nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+    </ul>
+    <button type="button" class="motion-toggle" aria-pressed="false" hidden data-motion-toggle>Pause motion</button>
+    <div class="socials">
+      {socials.map((s) => <a class="btn" href={s.href} rel="noopener">{s.label}</a>)}
+    </div>
+  </nav>
+</header>
+
+<script>
+  // Stops every ambient animation (stars, neon, traffic, screens). Without JS
+  // the button stays hidden; with prefers-reduced-motion nothing animates anyway.
+  const root = document.documentElement;
+  const button = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
+  if (button) {
+    const sync = () => button.setAttribute('aria-pressed', String(root.classList.contains('motion-off')));
+    button.hidden = false;
+    sync();
+    button.addEventListener('click', () => {
+      const off = root.classList.toggle('motion-off');
+      try {
+        localStorage.setItem('motion', off ? 'off' : 'on');
+      } catch {}
+      sync();
+    });
+  }
+</script>

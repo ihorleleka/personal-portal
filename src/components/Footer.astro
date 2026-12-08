@@ -1,0 +1,12 @@
+---
+import { socials, profile } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© {year} {profile.name}</p>
+    <div class="socials">
+      {socials.map((s) => <a class="btn btn--purple" href={s.href} rel="noopener">{s.label}</a>)}
+    </div>
+  </div>
+</footer>
