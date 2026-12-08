@@ -5,6 +5,9 @@ export default defineConfig({
   output: 'static',
   // No code blocks on the site; Shiki's inline styles would break the CSP.
   markdown: { syntaxHighlight: false },
+  // The CSS is small; inlining it removes a render-blocking request. Astro's
+  // CSP hashes inlined <style> blocks.
+  build: { inlineStylesheets: 'always' },
   security: {
     // Astro hashes every inline <script> and <style> into a CSP <meta> per
     // page. Directives a <meta> policy cannot carry (frame-ancestors) live in
@@ -18,8 +21,7 @@ export default defineConfig({
         "object-src 'none'",
         "connect-src 'self'",
         "img-src 'self' data:",
-        // fontsource ships some small woff files inlined as data: URIs
-        "font-src 'self' data:",
+        "font-src 'self'",
         "manifest-src 'self'",
         'upgrade-insecure-requests',
       ],

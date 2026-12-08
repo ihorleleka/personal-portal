@@ -52,6 +52,14 @@ keeps content in one place and makes the fallback the safe default.
 - Covering every SDLC phase is a skill (the Delivery shop in the Market), not a
   location of its own; do not bring back a Stages section.
 - Coordinates are logical pixels (180 high, ground at 150); `--s` scales them.
+- Performance: CSS is inlined (`build.inlineStylesheets: 'always'`), fonts ship
+  the Latin subset only and are preloaded in `Base.astro`. Text outside Latin
+  (Cyrillic, arrows) falls back to system fonts; add a subset if that changes.
+  Locations off screen get `.offscreen` (IntersectionObserver in the world
+  script) and their ambient animation pauses; most of the main-thread cost was
+  restyling 130 off-screen animations every frame.
+  The pixel font has no arrow glyphs: the Lab hint draws them as inline SVG on
+  the font's 8x8 grid (`glyph()` in `World.astro`) so they align with the text.
 
 ## Evidence
 

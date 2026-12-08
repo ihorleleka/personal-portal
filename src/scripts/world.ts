@@ -28,6 +28,7 @@ export function initWorld(): void {
   if (!world || !vp || !track || !sprite) return;
 
   typeBootLine();
+  pauseOffscreen(track);
 
   const mq = window.matchMedia(WORLD_QUERY);
   const supported = 'popover' in HTMLElement.prototype;
@@ -51,6 +52,7 @@ export function initWorld(): void {
   let pcX = -1;
   let s = 1; // CSS px per logical px
   let headerH = 0;
+  let vw = 0; // viewport width, cached by layout() so scrolling never reads layout
   let maxCam = 0;
   let worldTop = 0;
   let cam = -1;
@@ -63,14 +65,17 @@ export function initWorld(): void {
   const header = document.querySelector<HTMLElement>('.site-header');
 
   function layout(): void {
+    // All reads first, then writes: interleaving them forces extra reflows.
+    // The world's top does not depend on the sizes written below.
     headerH = header?.getBoundingClientRect().height ?? 0;
+    vw = root.clientWidth;
+    worldTop = world!.getBoundingClientRect().top + window.scrollY;
     const vpH = window.innerHeight - headerH;
     s = vpH / LOGICAL_H;
+    maxCam = Math.max(0, Math.round(worldW * s - vw));
     root.style.setProperty('--hh', `${headerH}px`);
     root.style.setProperty('--s', String(s));
-    maxCam = Math.max(0, Math.round(worldW * s - root.clientWidth));
     world!.style.height = `${Math.round(vpH + maxCam)}px`;
-    worldTop = world!.getBoundingClientRect().top + window.scrollY;
     cam = -1;
     update();
   }
@@ -120,7 +125,7 @@ export function initWorld(): void {
   }
 
   function markCurrent(): void {
-    const centre = (cam + root.clientWidth * 0.5) / s;
+    const centre = (cam + vw * 0.5) / s;
     let current = locs[0]?.id;
     for (const l of locs) if (l.x <= centre) current = l.id;
     for (const a of navLinks) {
@@ -291,6 +296,23 @@ export function initWorld(): void {
   if (window.location.hash) goTo(window.location.hash.slice(1), false);
   // fonts change the header height
   document.fonts?.ready.then(() => on && layout());
+}
+
+/**
+ * Pauses the ambient animation (stars, neon, cars, arcade screens) of every
+ * location that is off screen, so the browser does not restyle them on each
+ * frame; it resumes shortly before the location scrolls into view. Works in
+ * both modes: the observer sees through the world camera's transform and clip.
+ */
+function pauseOffscreen(track: HTMLElement): void {
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) e.target.classList.toggle('offscreen', !e.isIntersecting);
+    },
+    { rootMargin: '25% 25%' },
+  );
+  for (const loc of track.querySelectorAll('.loc')) io.observe(loc);
 }
 
 /**
