@@ -3,6 +3,7 @@
 // scene scrolls by, right when scrolling down, left when scrolling up.
 // `html.stroll-on` shows the sprite and hides the still party at the Lab desk.
 import { LOGICAL_H } from '../world/mode';
+import { GROUND } from '../world/scenery';
 import type { Party } from './party';
 
 export interface Stroll {
@@ -35,8 +36,15 @@ export function createStroll(home: HTMLElement, track: HTMLElement, party: Party
     }
     if (!best) return;
     const { el, r } = best;
-    const u = r.height / LOGICAL_H; // scenes are cropped to fill their height
-    const room = Math.max(0, r.width - partyW * u);
+    // The scene's SVG is cropped to fill its box (xMidYMax slice), inside the
+    // scene's border: its scale is the larger fit, and the ground sits
+    // (H - GROUND) logical px above the bottom whichever side is cropped.
+    const art = el.querySelector('svg');
+    const cw = art?.clientWidth || r.width;
+    const ch = art?.clientHeight || r.height;
+    const vbw = art?.viewBox.baseVal.width || cw / (ch / LOGICAL_H);
+    const u = Math.max(cw / vbw, ch / LOGICAL_H);
+    const room = Math.max(0, cw - partyW * u);
     // 0 as the scene enters at the bottom, 1 as it leaves at the top
     const progress = Math.max(0, Math.min(1, (vh - r.top) / (vh + r.height)));
     const x = Math.round(progress * room);
@@ -46,6 +54,7 @@ export function createStroll(home: HTMLElement, track: HTMLElement, party: Party
       lastX = -1;
     }
     sprite.style.setProperty('--u', `${u}px`);
+    sprite.style.setProperty('--sy', `${(LOGICAL_H - GROUND) * u}px`);
     sprite.style.setProperty('--sx', `${x}px`);
     if (lastX >= 0 && x !== lastX) party.walk(x - lastX);
     lastX = x;
@@ -67,6 +76,7 @@ export function createStroll(home: HTMLElement, track: HTMLElement, party: Party
     lastX = -1;
     sprite.style.removeProperty('--u');
     sprite.style.removeProperty('--sx');
+    sprite.style.removeProperty('--sy');
     if (sprite.parentElement !== home) home.append(sprite);
   }
 

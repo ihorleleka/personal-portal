@@ -35,6 +35,7 @@ main section.loc {
 }
 
 .loc-scene {
+  position: relative;
   aspect-ratio: var(--w) / 180;
   border: var(--border) solid #000;
   box-shadow: var(--shadow);
@@ -48,8 +49,13 @@ main section.loc {
   }
 }
 
-.loc-scene svg {
+/* Insets, not height: 100%: WebKit resolves a percentage height in an
+   aspect-ratio box against its border box, so the art came out a border
+   taller, its bottom (the floor) cropped and the party floating above it. */
+.loc-scene > svg:not(.sprite) {
   display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
@@ -780,15 +786,12 @@ html.stroll-on .pc-only {
   display: none;
 }
 
-html:not(.world-on) .loc-scene {
-  position: relative;
-}
-
 html.stroll-on .sprite {
   display: block;
   position: absolute;
   left: var(--sx, 0px);
-  bottom: calc(30 / 180 * 100%);
+  /* ground height in px, from the scene's real scale (scripts/stroll.ts) */
+  bottom: var(--sy, calc(30 / 180 * 100%));
   width: calc(var(--pw) * var(--u));
   height: calc(var(--ph) * var(--u));
   pointer-events: none;
