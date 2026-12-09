@@ -243,10 +243,10 @@ type Layer = ReturnType<Pix['layer']>;
 /**
  * Attract-mode loop on a 34x20 cabinet screen at (x, y). Each loop is FRAMES
  * frames long; pixels drawn with `f(k)` show only in frame k (CSS .af<k>).
- * Three layers keep back-to-front order, because one layer merges shapes by
- * colour and may paint them in any order.
+ * Separate layers keep back-to-front order, because one layer merges shapes by
+ * colour (across every cabinet) and may paint them in any order.
  */
-type AttractScreen = (g: { bg: Layer; mid: Layer; fg: Layer }, x: number, y: number) => void;
+type AttractScreen = (g: { bg: Layer; mid: Layer; fg: Layer; top: Layer }, x: number, y: number) => void;
 
 const FRAMES = 8;
 const frames = [...Array(FRAMES).keys()];
@@ -258,7 +258,7 @@ export type ArcadeGame = 'racer' | 'platformer' | 'shooter' | 'snake' | 'gems';
 /** Original mini games, one genre per cabinet (no existing game's look). */
 const ATTRACT: Record<ArcadeGame, AttractScreen> = {
   // night racer: road and roadside posts rush past, the car weaves, a rival approaches
-  racer: ({ bg, mid, fg }, x, y) => {
+  racer: ({ bg, mid, fg, top }, x, y) => {
     bg.rect(x, y, 34, 6, '#2a1d5c').rect(x, y + 6, 34, 14, '#1d4a2a');
     bg.px(x + 27, y + 2, C.amber).rect(x + 4, y + 4, 6, 2, '#1d1640').rect(x + 22, y + 3, 9, 3, '#1d1640');
     const cx = x + 17;
@@ -267,6 +267,7 @@ const ATTRACT: Record<ArcadeGame, AttractScreen> = {
     const sway = [0, 0, 1, 2, 1, 0, -1, -1];
     for (const k of frames) {
       for (let j = 0; j < 14; j++) {
+        // road markings sit under both cars, which only use `top`
         if ((((j - k) % 4) + 4) % 4 < 2) fg.px(cx, y + 6 + j, WHITE, f(k));
         if ((((j - 2 * k) % 7) + 7) % 7 === 0) {
           fg.px(cx - half(j) - 1, y + 6 + j, C.red, f(k)).px(cx + half(j), y + 6 + j, WHITE, f(k));
@@ -275,9 +276,9 @@ const ATTRACT: Record<ArcadeGame, AttractScreen> = {
       if (k < 7) {
         const j = Math.min(13, k * 2);
         const s = 1 + Math.floor(k / 3);
-        fg.rect(cx - Math.round(half(j) / 2) - s, y + 6 + j, s * 2, s, C.amber, f(k));
+        top.rect(cx - Math.round(half(j) / 2) - s, y + 6 + j, s * 2, s, C.amber, f(k));
       }
-      fg.sprite(cx - 3 + sway[k]!, y + 15, ['.rrrr.', 'rrccrr', 'rrrrrr', 'k....k'], { r: C.red, c: C.cyan, k: C.black }, 1, f(k));
+      top.sprite(cx - 3 + sway[k]!, y + 15, ['.rrrr.', 'rrccrr', 'rrrrrr', 'k....k'], { r: C.red, c: C.cyan, k: C.black }, 1, f(k));
     }
   },
   // platformer: hero runs, jumps onto the ledge and grabs the coin; a blob patrols
@@ -386,7 +387,7 @@ function arcade(games: ArcadeGame[]): Omit<LocationDef, 'id' | 'x'> {
   const cabs = p.layer();
   const marquees = p.layer();
   const screens = p.layer();
-  const screenLayers = { bg: p.layer(), mid: p.layer(), fg: p.layer() };
+  const screenLayers = { bg: p.layer(), mid: p.layer(), fg: p.layer(), top: p.layer() };
   const spots = [];
   const count = games.length;
   const step = (ARCADE_W - 52) / count;
