@@ -414,24 +414,69 @@ export const RABBITS = {
   flo: { E: '#363841', b: '#474a54', h: '#52555f', k: '#0b0b0e', n: '#8a7a80', t: '#6a6d78', p: '#6a6d78' },
 } as const;
 
+/**
+ * Rabbit frames, facing right (towards player one). E ear, n inner ear and
+ * nose, h head, k eye, b body, t tail, p paws. Frames have different heights;
+ * they are drawn standing on the ground (see `rabbit` and World.astro).
+ */
 export const RABBIT_FRAMES = {
-  sit: ['.......EE..', '.......EE..', '..bbbbbhhh.', '.bbbbbbhkhh', 'bbbbbbbbhhn', 'bbbbbbbbbh.', 'tbbbbbbbbb.', '.bbbb..bbp.'],
-  hop: ['........EE.', '........EE.', '...bbbbbhhh', '.bbbbbbbhkh', 'tbbbbbbbbhn', '.bbbbbbbbb.', 'bbb.....bp.', '...........'],
-  /** Lying stretched out: back legs out behind, front paws forward, ears still up. */
+  /** Dwarf proportions: round head, short muzzle, two upright ears (back ear, then the front one with its pink inside). */
+  sit: [
+    '.....E..EE..',
+    '.....EE.EnE.',
+    '......EEEnE.',
+    '......hhhh..',
+    '.....hhhhkh.',
+    '.....hhhhhhn',
+    '..bbbbbhhhh.',
+    '.bbbbbbbbb..',
+    'tbbbbbbbbb..',
+    '.bbbbbbbbpp.',
+    '..ppppp.pp..',
+  ],
+  /** Mid-hop: stretched out, hind legs pushing off behind. */
+  hop: [
+    '........E.EE',
+    '........EEnE',
+    '........hhhh',
+    '..bbbbbbhhkh',
+    '.bbbbbbbhhhn',
+    'tbbbbbbbbbpp',
+    'pbbb....bb..',
+    'pp..........',
+  ],
+  /** Lying stretched out, ears laid back: legs out front and behind, 13 px long. */
   rest: [
-    '......EE.EE..',
-    '.......EEEE..',
-    '........hhh..',
-    '...bbbbbhhkh.',
+    '.......E.EE..',
+    '.......EEnEE.',
+    '........EEhh.',
+    '...bbbbbhhhkh',
     '.bbbbbbbbhhhn',
-    'tbbbbbbbbbhh.',
-    '.bbbbbbbbbbb.',
+    'tbbbbbbbbbbb.',
     'pppbbbbbbbppp',
   ],
 } as const;
 
-export const RABBIT_W = 11;
-export const RABBIT_H = RABBIT_FRAMES.sit.length;
+/**
+ * Standing up on the hind legs, front paws reaching towards player one. Two
+ * frames that alternate: paws forward at the chest, then stretched a row
+ * taller with the paws raised under the chin. Pear-shaped, dwarf-chubby body.
+ */
+const BEG_HEAD = ['..E..EE.....', '..EE.EnE....', '...EEEnE....', '...hhhhh....', '..hhhhhkh...', '..hhhhhhhn..'];
+const BEG_BASE = ['.bbbbbbbb...', 'tbbbbbbbb...', '.bbbbbbbb...', '..bbbbbbb...', '.bppp.ppp...'];
+export const RABBIT_BEG = {
+  a: [...BEG_HEAD, '...hhhhhh...', '..bbbbbbbpp.', '..bbbbbbb...', ...BEG_BASE],
+  b: [...BEG_HEAD, '...hhhhhh.p.', '..bbbbbbbpp.', '..bbbbbbb...', '..bbbbbbb...', ...BEG_BASE],
+} as const;
+
+/**
+ * Sitting, scratching an ear with a hind foot: the foot (p) comes up beside
+ * the head. Two frames, foot at the ear and at the cheek, alternate fast.
+ */
+export const RABBIT_SCRATCH = {
+  a: ['.....E..EE..', '.....EE.EnE.', '.....pEEEnE.', '.....phhhh..', '....bphhhkh.', '....bphhhhhn', '..bbbbbhhhh.', '.bbbbbbbbb..', 'tbbbbbbbbb..', '.bbbbbbbbpp.', '..pp....pp..'],
+  b: ['.....E..EE..', '.....EE.EnE.', '......EEEnE.', '......hhhh..', '.....phhhkh.', '....bphhhhhn', '..bbbpbhhhh.', '.bbbbpbbbb..', 'tbbbbbbbbb..', '.bbbbbbbbpp.', '..pp....pp..'],
+} as const;
 
 /** The walking party, left to right: Flo, Charlie, then player one. */
 // Lying down, a rabbit is 13 px long: 15 px apart leaves a 2 px gap.
@@ -441,6 +486,7 @@ export function player(l: Layer, x: number, frame: keyof typeof PLAYER_FRAMES = 
   l.sprite(x, GROUND - PLAYER_H, PLAYER_FRAMES[frame], PLAYER_PALETTE, 1, cls);
 }
 
-export function rabbit(l: Layer, x: number, who: keyof typeof RABBITS, frame: keyof typeof RABBIT_FRAMES = 'sit', y = GROUND - RABBIT_H): void {
-  l.sprite(x, y, RABBIT_FRAMES[frame], RABBITS[who]);
+export function rabbit(l: Layer, x: number, who: keyof typeof RABBITS, frame: keyof typeof RABBIT_FRAMES = 'sit'): void {
+  const rows = RABBIT_FRAMES[frame];
+  l.sprite(x, GROUND - rows.length, rows, RABBITS[who]);
 }

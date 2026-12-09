@@ -48,7 +48,7 @@ and a screen reader, without motion, and at 320 px width.
 - `tests/site.test.mjs`
 - `src/components/Nav.astro`
 - `src/components/world/Spot.astro`
-- `src/scripts/world.ts#initWorld`
+- `src/scripts/camera.ts#createCamera`
 - `src/styles/global.css`
 
 ## Retrieval hints

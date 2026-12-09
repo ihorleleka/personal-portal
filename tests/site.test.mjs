@@ -217,19 +217,6 @@ test('contrast AA', () => {
   }
 });
 
-function mediaBody(css, query) {
-  const m = new RegExp(`@media[^{]*${query}[^{]*\\{`).exec(css);
-  if (!m) return null;
-  let depth = 1;
-  let i = m.index + m[0].length;
-  const start = i;
-  for (; i < css.length && depth > 0; i++) {
-    if (css[i] === '{') depth++;
-    else if (css[i] === '}') depth--;
-  }
-  return css.slice(start, i - 1);
-}
-
 test('reduced motion and focus', () => {
   const css = allCss();
   const reduce = allMediaBodies(css, 'prefers-reduced-motion:\\s*reduce');
@@ -553,6 +540,8 @@ test('content security policy: hashed inline scripts, no unsafe-inline scripts',
     }),
   );
   assert.deepEqual(policy['default-src'], ["'none'"]);
+  // Lighthouse fetches /robots.txt from the page; 'none' fails its SEO audit.
+  assert.deepEqual(policy['connect-src'], ["'self'"]);
   assert.ok(!policy['script-src'].includes("'unsafe-inline'"), 'script-src allows unsafe-inline');
   assert.ok(!policy['script-src'].includes("'unsafe-eval'"), 'script-src allows unsafe-eval');
   // every inline script must be covered by a hash (JSON-LD is data, not run)
@@ -603,4 +592,14 @@ test('fonts: latin subset only, preloaded for first paint', () => eachPage((doc)
 
 test('off-screen locations stop animating', () => {
   assert.match(allCss(), /\.loc\.offscreen \*[^{]*\{[^}]*animation-play-state:\s*paused/);
+});
+
+test('each rabbit has its own idle poses', () => {
+  const css = allCss();
+  for (const who of ['charlie', 'flo']) {
+    for (const pose of ['sit', 'rest', 'beg', 'scratch']) {
+      assert.ok(html.includes(`class="f f-${who}-${pose}"`), `missing ${who} ${pose} frame`);
+      assert.ok(css.includes(`[data-${who}='${pose}'] .f-${who}-${pose}`) || css.includes(`[data-${who}=${pose}] .f-${who}-${pose}`), `no CSS for ${who} ${pose}`);
+    }
+  }
 });
