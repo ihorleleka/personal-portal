@@ -99,3 +99,11 @@ test('download files: apm.yml per repo, <name>.zip, .agentbundle.yaml', () => {
   assert.equal(f.name, 'Team-setup.agentbundle.yaml');
   assert.equal(f.text, assembleBundle(b));
 });
+
+test('openLink: a link that inflates past 1 MB is too-large, with its own copy', async () => {
+  const { encodeLink } = await import('../src/forge/link.ts');
+  const { forge } = await import('../src/data/forge.ts');
+  const hash = `#${await encodeLink('name: x\n'.repeat(200_000))}`;
+  assert.deepEqual(await openLink(hash), { kind: 'error', error: 'too-large' });
+  assert.match(forge.actions.linkTooLarge, /too large/i);
+});

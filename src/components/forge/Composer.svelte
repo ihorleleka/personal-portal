@@ -151,7 +151,7 @@
 
   // ---- opening a link -------------------------------------------------------
 
-  let linkError: '' | 'version' | 'damaged' | 'invalid' = $state('');
+  let linkError: '' | 'version' | 'damaged' | 'too-large' | 'invalid' = $state('');
   let linkDetail = $state('');
   /** A shared bundle waiting for "Replace your current draft?". */
   let pending: Bundle | null = null;
@@ -314,7 +314,10 @@
   {#if linkError}
     <div class="banner banner--link" role="alert">
       <strong>
-        {linkError === 'version' ? actionsCopy.linkVersion : linkError === 'damaged' ? actionsCopy.linkDamaged : actionsCopy.linkInvalid}
+        {linkError === 'version' ? actionsCopy.linkVersion
+          : linkError === 'damaged' ? actionsCopy.linkDamaged
+          : linkError === 'too-large' ? actionsCopy.linkTooLarge
+          : actionsCopy.linkInvalid}
       </strong>
       {#if linkDetail}<code class="banner-detail">{linkDetail}</code>{/if}
       <button type="button" class="text-btn" onclick={() => (linkError = '')}>{actionsCopy.dismiss}</button>

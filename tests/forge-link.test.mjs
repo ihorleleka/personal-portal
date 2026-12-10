@@ -44,3 +44,26 @@ test('non-ASCII text round-trips exactly', async () => {
   const text = 'name: Сервіс 🚀\n# коментар\n';
   assert.deepEqual(await decodeLink(`#${await encodeLink(text)}`), { ok: true, text });
 });
+
+test('a few hundred KB round-trips under the size cap', async () => {
+  const lines = [];
+  for (let i = 0, n = 0; n < 300_000; i++) {
+    const line = `    - acme/pkg-${i}#v${i % 97}.${(i * 7919) % 1000}.0 # note ${(i * 104729).toString(36)}`;
+    lines.push(line);
+    n += line.length + 1;
+  }
+  const text = `name: big\nversion: 1.0.0\ndependencies:\n  apm:\n${lines.join('\n')}\n`;
+  assert.ok(text.length > 300_000 && text.length < 1_048_576);
+  assert.deepEqual(await decodeLink(await encodeLink(text)), { ok: true, text });
+});
+
+test('decompressed output above 1 MB reports too-large', async () => {
+  const { LINK_MAX_BYTES } = await import('../src/forge/link.ts');
+  assert.equal(LINK_MAX_BYTES, 1_048_576);
+  const frag = await encodeLink('name: x # padding padding padding\n'.repeat(60_000)); // ~2 MB
+  assert.ok(frag.length < 20_000, `compressed to ${frag.length}`);
+  assert.deepEqual(await decodeLink(frag), { ok: false, error: 'too-large' });
+  const exact = 'a'.repeat(1_048_576);
+  assert.deepEqual(await decodeLink(await encodeLink(exact)), { ok: true, text: exact });
+  assert.deepEqual(await decodeLink(await encodeLink(exact + 'a')), { ok: false, error: 'too-large' });
+});

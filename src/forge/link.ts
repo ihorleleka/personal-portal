@@ -3,12 +3,17 @@
 
 export const LINK_VERSION = '1';
 export const LINK_WARN_CHARS = 8000;
+/** Decompressed size cap: a small link must not inflate into a huge bundle (deflate bomb). */
+export const LINK_MAX_BYTES = 1_048_576;
 
 export type DecodeResult =
   | { ok: true; text: string }
-  | { ok: false; error: 'none' | 'version' | 'damaged' };
+  | { ok: false; error: 'none' | 'version' | 'damaged' | 'too-large' };
 
-async function pipe(format: 'compress' | 'decompress', input: Uint8Array): Promise<Uint8Array> {
+class TooLarge extends Error {}
+
+/** Runs `input` through the stream; with `max`, stops reading and throws TooLarge once output exceeds it. */
+async function pipe(format: 'compress' | 'decompress', input: Uint8Array, max = Infinity): Promise<Uint8Array> {
   const stream = format === 'compress'
     ? new CompressionStream('deflate-raw')
     : new DecompressionStream('deflate-raw');
@@ -25,6 +30,10 @@ async function pipe(format: 'compress' | 'decompress', input: Uint8Array): Promi
       if (done) break;
       chunks.push(value);
       size += value.length;
+      if (size > max) {
+        await reader.cancel().catch(() => {});
+        throw new TooLarge();
+      }
     }
     await written;
   } catch (e) {
@@ -68,10 +77,10 @@ export async function decodeLink(hash: string): Promise<DecodeResult> {
   if (!m) return { ok: false, error: 'none' };
   if (m[1] !== LINK_VERSION) return { ok: false, error: 'version' };
   try {
-    const bytes = await pipe('decompress', fromBase64Url(m[2]));
+    const bytes = await pipe('decompress', fromBase64Url(m[2]), LINK_MAX_BYTES);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     return { ok: true, text };
-  } catch {
-    return { ok: false, error: 'damaged' };
+  } catch (e) {
+    return { ok: false, error: e instanceof TooLarge ? 'too-large' : 'damaged' };
   }
 }

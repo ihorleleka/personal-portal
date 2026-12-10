@@ -13,7 +13,7 @@ export const plural = (n: number, forms: readonly string[]): string =>
 
 export type Opened =
   | { kind: 'none' }
-  | { kind: 'error'; error: 'version' | 'damaged' }
+  | { kind: 'error'; error: 'version' | 'damaged' | 'too-large' }
   | { kind: 'error'; error: 'invalid'; detail: string }
   | { kind: 'ok'; bundle: Bundle };
 

@@ -165,6 +165,7 @@ export const forge = {
     noRepos: 'bundle needs at least one repository',
     linkVersion: 'This link was made by a newer Forge, so it cannot be opened here. Your draft is unchanged.',
     linkDamaged: 'This link is incomplete or damaged. Your draft is unchanged.',
+    linkTooLarge: 'This link holds a setup that is too large to open here (over 1 MB). Your draft is unchanged.',
     linkInvalid: 'This link does not hold a setup the Forge can open. Your draft is unchanged.',
     dismiss: 'Dismiss',
     replaceTitle: 'Replace your current draft?',
