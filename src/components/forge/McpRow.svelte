@@ -4,6 +4,7 @@
   import { TRANSPORTS } from '../../forge/types.ts';
   import type { Edit, McpEntry } from '../../forge/types.ts';
   import type { ComposerCopy } from '../../data/forge.ts';
+  import { mapEdits, mcpKindChange } from '../../scripts/forge/store.ts';
 
   interface Props {
     copy: ComposerCopy;
@@ -20,9 +21,21 @@
   const errId = $derived(messages.length ? `${uid}-err` : undefined);
   const isHttp = $derived(entry.kind === 'self' && !!entry.transport && entry.transport !== 'stdio');
 
-  function changeKind(kind: string) {
-    const name = entry.kind === 'other' ? '' : entry.name;
-    onedit({ op: 'set', path: base, value: kind === 'self' ? { name, registry: false, transport: 'stdio' } : name });
+  /** Registry entries are a bare name: switching a self-defined server to Registry asks before it drops its settings. */
+  function changeKind(select: HTMLSelectElement) {
+    const change = mcpKindChange(base, entry, select.value === 'self' ? 'self' : 'registry');
+    if (!change) return;
+    if (change.drops && !confirm(copy.kindDropConfirm)) {
+      select.value = entry.kind;
+      return;
+    }
+    onedit(change.edit);
+  }
+
+  /** env / headers: one edit per changed key, so comments inside the mapping stay. */
+  function setMap(key: 'env' | 'headers', text: string) {
+    const old = entry.kind === 'self' ? entry[key] : undefined;
+    for (const e of mapEdits([...base, key], old, pairs(text))) onedit(e);
   }
 
   function setKey(key: string, value: unknown, required = false) {
@@ -52,7 +65,7 @@
     <div class="row-grid">
       <div class="field field--kind">
         <label for="{uid}-kind">{copy.mcpKind}</label>
-        <select id="{uid}-kind" value={entry.kind} onchange={(e) => changeKind(e.currentTarget.value)}>
+        <select id="{uid}-kind" value={entry.kind} onchange={(e) => changeKind(e.currentTarget)}>
           <option value="registry">{copy.kindRegistry}</option>
           <option value="self">{copy.kindSelf}</option>
         </select>
@@ -94,7 +107,7 @@
           <div class="field">
             <label for="{uid}-env">{copy.env}</label>
             <textarea id="{uid}-env" rows="3" spellcheck="false" aria-describedby="{uid}-secret" value={unpairs(entry.env)}
-              onchange={(e) => setKey('env', pairs(e.currentTarget.value))}></textarea>
+              onchange={(e) => setMap('env', e.currentTarget.value)}></textarea>
             <p class="field-hint" id="{uid}-secret">{copy.secretHint}</p>
           </div>
         {:else if isHttp}
@@ -106,7 +119,7 @@
           <div class="field field--full">
             <label for="{uid}-headers">{copy.headers}</label>
             <textarea id="{uid}-headers" rows="2" spellcheck="false" aria-describedby="{uid}-secret" value={unpairs(entry.headers)}
-              onchange={(e) => setKey('headers', pairs(e.currentTarget.value))}></textarea>
+              onchange={(e) => setMap('headers', e.currentTarget.value)}></textarea>
             <p class="field-hint" id="{uid}-secret">{copy.secretHint}</p>
           </div>
         {/if}

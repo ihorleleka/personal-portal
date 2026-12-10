@@ -5,7 +5,7 @@ import { isScalar, isSeq } from 'yaml';
 import type { Document, Node } from 'yaml';
 import { applyEdit, manifestView, newManifest, parseManifest } from '../../forge/yaml-io.ts';
 import { validateManifest } from '../../forge/validate.ts';
-import type { Bundle, Edit, Issue, RepoEntry } from '../../forge/types.ts';
+import type { Bundle, Edit, Issue, McpEntry, RepoEntry } from '../../forge/types.ts';
 
 /** What caused a change: a form edit, editor text, or a whole bundle loaded. */
 export type Origin = 'form' | 'text' | 'load';
@@ -150,4 +150,35 @@ export function lintIssues(doc: Document, text: string, textIssues: Issue[]): Is
     }
     return issue;
   });
+}
+
+/**
+ * Edits that turn the string map at `path` from `old` (what the form shows)
+ * into `next`, one key at a time, so comments inside the map survive. Keys
+ * the form never showed (non-string values) are left alone.
+ */
+export function mapEdits(path: (string | number)[], old: Record<string, string> | undefined, next: Record<string, string>): Edit[] {
+  const nextKeys = Object.keys(next);
+  if (!old || !Object.keys(old).length) return nextKeys.length ? [{ op: 'set', path, value: next }] : [];
+  if (!nextKeys.length) return [{ op: 'delete', path }];
+  const edits: Edit[] = [];
+  for (const k of Object.keys(old)) if (!(k in next)) edits.push({ op: 'delete', path: [...path, k] });
+  for (const k of nextKeys) if (old[k] !== next[k]) edits.push({ op: 'set', path: [...path, k], value: next[k] });
+  return edits;
+}
+
+/**
+ * Switching an MCP entry between a registry name and a self-defined server.
+ * Registry to self-defined only adds keys. Self-defined to registry leaves just
+ * the name (a registry entry has no command, url, args, env or headers), so
+ * `drops` says whether the caller must ask first.
+ */
+export function mcpKindChange(path: (string | number)[], entry: McpEntry, kind: 'registry' | 'self'): { edit: Edit; drops: boolean } | null {
+  if (entry.kind === kind) return null;
+  const name = entry.kind === 'other' ? '' : entry.name;
+  if (kind === 'self') return { edit: { op: 'set', path, value: { name, registry: false, transport: 'stdio' } }, drops: false };
+  const drops = entry.kind === 'self' &&
+    (entry.command !== undefined || entry.url !== undefined || !!entry.args?.length ||
+      !!Object.keys(entry.env ?? {}).length || !!Object.keys(entry.headers ?? {}).length);
+  return { edit: { op: 'set', path, value: name }, drops };
 }

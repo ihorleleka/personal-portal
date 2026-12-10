@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStore, targetEdits, lintIssues } from '../src/scripts/forge/store.ts';
+import { createStore, targetEdits, lintIssues, mapEdits, mcpKindChange } from '../src/scripts/forge/store.ts';
 import { newBundle, newManifest, parseManifest, manifestView } from '../src/forge/yaml-io.ts';
 
 const record = (store) => {
@@ -189,4 +189,39 @@ test('lintIssues: text errors win; otherwise ranges index into the editor text',
   const at = (needle) => issues.find((i) => text.slice(i.range[0], i.range[1]).includes(needle));
   assert.ok(at('"nope"'), `version issue misplaced: ${JSON.stringify(issues)}`);
   assert.ok(at('bogus'), `target issue misplaced: ${JSON.stringify(issues)}`);
+});
+
+const MCP = 'name: a\nversion: 1.0.0\ndependencies:\n  mcp:\n    - name: s\n      registry: false\n      transport: stdio\n      command: npx\n      env:\n        # tokens\n        A: \'${A}\' # first\n        B: two\n';
+const ENV = ['dependencies', 'mcp', 0, 'env'];
+
+test('mapEdits: env edits patch per key and keep comments inside env', () => {
+  const doc = parseManifest(MCP).doc;
+  const old = manifestView(doc).mcp[0].env;
+  const out = apply(doc, mapEdits(ENV, old, { A: '${A}', B: 'three', C: '${C}' }));
+  const text = out.toString();
+  assert.match(text, /# tokens/);
+  assert.match(text, /# first/);
+  assert.deepEqual(manifestView(out).mcp[0].env, { A: '${A}', B: 'three', C: '${C}' });
+  const removed = apply(out, mapEdits(ENV, manifestView(out).mcp[0].env, { A: '${A}' }));
+  assert.deepEqual(manifestView(removed).mcp[0].env, { A: '${A}' });
+  assert.match(removed.toString(), /# first/);
+});
+
+test('mapEdits: unchanged is no edit, empty deletes the map, a new map is set whole', () => {
+  assert.deepEqual(mapEdits(ENV, { A: 'x' }, { A: 'x' }), []);
+  assert.deepEqual(mapEdits(ENV, { A: 'x' }, {}), [{ op: 'delete', path: ENV }]);
+  assert.deepEqual(mapEdits(ENV, undefined, {}), []);
+  assert.deepEqual(mapEdits(ENV, undefined, { A: 'x' }), [{ op: 'set', path: ENV, value: { A: 'x' } }]);
+});
+
+test('mcpKindChange: registry to self is lossless; self to registry says what it drops', () => {
+  const base = ['dependencies', 'mcp', 0];
+  assert.deepEqual(mcpKindChange(base, { kind: 'registry', name: 'io/x' }, 'self'),
+    { edit: { op: 'set', path: base, value: { name: 'io/x', registry: false, transport: 'stdio' } }, drops: false });
+  assert.deepEqual(mcpKindChange(base, { kind: 'self', name: 's', transport: 'stdio' }, 'registry'),
+    { edit: { op: 'set', path: base, value: 's' }, drops: false });
+  for (const extra of [{ command: 'npx' }, { url: 'https://x' }, { args: ['a'] }, { env: { A: 'x' } }, { headers: { H: 'x' } }]) {
+    assert.equal(mcpKindChange(base, { kind: 'self', name: 's', transport: 'stdio', ...extra }, 'registry').drops, true, JSON.stringify(extra));
+  }
+  assert.equal(mcpKindChange(base, { kind: 'registry', name: 'io/x' }, 'registry'), null, 'same kind: nothing to do');
 });

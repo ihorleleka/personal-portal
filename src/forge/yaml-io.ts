@@ -60,7 +60,8 @@ const strMap = (node: unknown): Record<string, string> | undefined => {
   if (!isMap(node)) return undefined;
   const out: Record<string, string> = {};
   for (const p of node.items) {
-    const k = str(p.key);
+    // keys added by setIn are plain strings, not Scalar nodes
+    const k = typeof p.key === 'string' ? p.key : str(p.key);
     const v = str(p.value);
     if (k !== undefined && v !== undefined) out[k] = v;
   }

@@ -78,6 +78,7 @@ export const forge = {
     mcpKind: 'Source',
     kindRegistry: 'Registry',
     kindSelf: 'Self-defined',
+    kindDropConfirm: 'A registry entry is just a name. Switching removes this server\'s command, URL, arguments, environment and headers. Switch to Registry?',
     mcpName: 'Name',
     transport: 'Transport',
     command: 'Command',
