@@ -3,7 +3,7 @@ id: content-and-privacy
 kind: rule
 scope: project-specific
 status: active
-last_verified: 2026-12-08
+last_verified: 2026-12-10
 applies_to:
   - content
 ---
@@ -21,7 +21,9 @@ never exposes contact or employment details.
 
 ## Do
 
-- Keep all copy in `src/data/site.ts`; facts come from the CV and public READMEs.
+- Keep all copy in `src/data/` (`site.ts` for the home page, `forge.ts` for the
+  Forge); facts come from the CV and public READMEs.
+- The Forge keeps all data in the browser; it never fetches or sends anything.
 - Link GitHub and LinkedIn prominently; link every public project's repo.
 - Keep motion skippable (`prefers-reduced-motion`) and text AA-contrast.
 - Self-host everything, including fonts.

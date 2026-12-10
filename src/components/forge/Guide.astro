@@ -1,0 +1,77 @@
+---
+import { forge } from '../../data/forge';
+
+const g = forge.getStarted;
+const h = forge.howItWorks;
+const OS_IDS = g.oses.map((o) => o.id) as ('mac' | 'linux' | 'windows')[];
+const labelOf = (id: string) => g.oses.find((o) => o.id === id)?.label ?? id;
+---
+<div class="guide" data-guide>
+  <section id="get-started" class="forge-section forge-prose" aria-labelledby="get-started-title">
+    <h2 id="get-started-title">{g.title}</h2>
+    <p>{g.intro}</p>
+
+    <div class="segmented guide-os" role="radiogroup" aria-label={g.osLabel} data-os-switch hidden>
+      {g.oses.map((o) => (
+        <label class="seg">
+          <input type="radio" name="guide-os" value={o.id} />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </div>
+
+    <ol class="steps" role="list">
+      {g.steps.map((step, i) => (
+        <li class="step" id={`step-${step.id}`}>
+          <h3 class="step-title"><span class="step-n" aria-hidden="true">{i + 1}</span>{step.title}</h3>
+          <p class="step-text">{step.text}</p>
+          {step.blocks.map((b) => (
+            <div class="cmd-block">
+              {b.lead && <p class="cmd-lead">{b.lead}</p>}
+              {OS_IDS.map((os) => {
+                const cmds = b[os];
+                return cmds && (
+                  <div class="os-variant" data-os={os}>
+                    <p class="os-tag">{labelOf(os)}</p>
+                    {cmds.map((c) => (
+                      <div class="cmd"><pre tabindex="0" role="group" aria-label={`${step.title}, ${labelOf(os)}: ${c}`}><code>{c}</code></pre><button type="button" class="cmd-copy" data-copy hidden aria-label={`${g.copy}: ${c}`}>{g.copy}</button></div>
+                    ))}
+                  </div>
+                );
+              })}
+              {b.all && b.all.map((c) => (
+                <div class="cmd"><pre tabindex="0" role="group" aria-label={`${step.title}: ${c}`}><code>{c}</code></pre><button type="button" class="cmd-copy" data-copy hidden aria-label={`${g.copy}: ${c}`}>{g.copy}</button></div>
+              ))}
+            </div>
+          ))}
+          {step.id === 'place' && (
+            <div class="cmd-block">
+              <p class="cmd-lead">{g.exampleTitle}</p>
+              <div class="cmd"><pre tabindex="0" role="group" aria-label={g.exampleTitle}><code>{g.example}</code></pre><button type="button" class="cmd-copy" data-copy hidden aria-label={`${g.copy}: apm.yml`}>{g.copy}</button></div>
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+    <p class="guide-status" role="status" aria-live="polite" data-status></p>
+  </section>
+
+  <section id="how-it-works" class="forge-section forge-prose" aria-labelledby="how-it-works-title">
+    <h2 id="how-it-works-title">{h.title}</h2>
+    <p>{h.intro}</p>
+    <div class="how-grid">
+      {h.cards.map((c) => (
+        <article class="how-card">
+          <h3>{c.title}</h3>
+          <p>{c.text}</p>
+        </article>
+      ))}
+    </div>
+    <p class="guide-docs">{h.more} <a href={g.docs.href} target="_blank" rel="noopener noreferrer">{g.docs.label}<span class="visually-hidden"> (opens in new tab)</span></a>.</p>
+  </section>
+</div>
+
+<script>
+  import { initGuide } from '../../scripts/forge/guide';
+  initGuide();
+</script>

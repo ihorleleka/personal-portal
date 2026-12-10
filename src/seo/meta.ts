@@ -1,7 +1,8 @@
 // Search, social and AI metadata, derived from the site content so it never
 // drifts from the page. Keep the content rules (wiki: content-and-privacy):
 // no contact details, no employer or client names, public work only.
-import { profile, projects, skillGroups, socials } from '../data/site';
+import { forgeMeta } from '../data/forge';
+import { profile, projects, skillGroups, socials, traits } from '../data/site';
 
 export const SITE_URL = 'https://ihorleleka.dev/';
 
@@ -18,6 +19,8 @@ export const homeMeta = {
 };
 
 const abs = (path: string) => new URL(path, SITE_URL).href;
+
+export { forgeMeta };
 
 /** schema.org graph for the home page: who the person is and what they built. */
 export function homeStructuredData(): object {
@@ -52,7 +55,6 @@ export function homeStructuredData(): object {
         image: { '@type': 'ImageObject', url: abs('/avatar.png'), width: 432, height: 432 },
         jobTitle: 'Solutions Architect',
         description: profile.tagline,
-        homeLocation: { '@type': 'Place', name: profile.location },
         knowsAbout: skillGroups.flatMap((g) => [g.title, ...g.items]),
         sameAs: socials.map((s) => s.href),
       },
@@ -79,9 +81,13 @@ export function llmsTxt(): string {
     '',
     `> ${homeMeta.description}`,
     '',
-    `${profile.role}. Based in ${profile.location}.`,
+    `${profile.role}. Works for ${profile.worksFor}, currently from ${profile.location.replace(/ \(for now\)$/, '')}.`,
     '',
     ...profile.about.flatMap((p) => [p, '']),
+    '## How I work',
+    '',
+    ...traits.map((t) => `- ${t.name}: ${t.text}`),
+    '',
     '## Skills',
     '',
     ...skillGroups.map((g) => `- ${g.title}: ${g.items.join(', ')}`),
@@ -89,6 +95,10 @@ export function llmsTxt(): string {
     '## Open-source projects',
     '',
     ...projects.map((p) => `- [${p.name}](${p.repo}): ${p.blurb}${p.nuget ? ` NuGet: ${p.nuget}` : ''}`),
+    '',
+    '## Tools',
+    '',
+    `- [${forgeMeta.title}](${SITE_URL}forge/): ${forgeMeta.description}`,
     '',
     '## Links',
     '',

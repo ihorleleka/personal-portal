@@ -1,8 +1,8 @@
 ---
 import Location from './Location.astro';
 import Spot from './Spot.astro';
-import { profile, socials, skillGroups, projects, worldCopy as copy } from '../../data/site';
-import { buildWorld } from '../../world/locations';
+import { profile, socials, skillGroups, projects, traits, worldCopy as copy } from '../../data/site';
+import { EXIT_PAD, LAB_PAD, buildWorld } from '../../world/locations';
 import { Pix } from '../../world/pixel';
 import {
   FAR,
@@ -81,7 +81,8 @@ const stats = [
   { label: 'Class', value: 'Generalist' },
   { label: 'Title', value: 'Solutions Architect' },
   { label: 'Main quest', value: 'Agentic systems' },
-  { label: 'Home base', value: profile.location },
+  { label: 'Works for', value: profile.worksFor },
+  { label: 'Working from', value: profile.location },
 ];
 
 // Decide the mode before first paint so the page doesn't flash postcards.
@@ -125,6 +126,12 @@ const pickMode = await inlineScript(
           </div>
           <p class="hint" aria-hidden="true">Scroll or press <Fragment set:html={keyLeft} /> <Fragment set:html={keyRight} /> to explore <Fragment set:html={play} /></p>
         </div>
+        <a
+          class="pad-link"
+          href="/forge/"
+          data-teleport
+          style={`--bx:${LAB_PAD.x};--by:${LAB_PAD.y};--bw:${LAB_PAD.w};--bh:${LAB_PAD.h}`}
+        ><span class="pad-label">{copy.teleport}</span></a>
       </Location>
 
       <Location loc={L.about!} labelledby="about-title">
@@ -138,6 +145,15 @@ const pickMode = await inlineScript(
               <div class="stat">
                 <dt>{s.label}</dt>
                 <dd>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <h4 class="traits-title">{copy.about.traits}</h4>
+          <dl class="traits">
+            {traits.map((t) => (
+              <div class="trait">
+                <dt>{t.name}</dt>
+                <dd>{t.text}</dd>
               </div>
             ))}
           </dl>
@@ -194,6 +210,12 @@ const pickMode = await inlineScript(
             >{s.label}<span class="visually-hidden"> (opens in new tab)</span></a>
           );
         })}
+        <a
+          class="pad-link"
+          href="/forge/"
+          data-teleport
+          style={`--bx:${EXIT_PAD.x};--by:${EXIT_PAD.y};--bw:${EXIT_PAD.w};--bh:${EXIT_PAD.h}`}
+        ><span class="pad-label">{copy.teleport}</span></a>
       </Location>
     </div>
 

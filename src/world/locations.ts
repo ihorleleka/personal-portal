@@ -27,6 +27,46 @@ export interface LocationDef {
 
 const LAB_W = 360;
 export const LAB_WINDOW: Box = { x: 156, y: 26, w: 160, h: 86 };
+/**
+ * The teleport pad to the Forge: on the floor in front of the racks, left of
+ * where the party stands, so it is in view at camera 0 (about 310 logical px
+ * wide at 1440x900 and 1280x800), after "Teleport back" and in the phone crop
+ * (x 36-324), and under the HUD (bottom ~95). The box spans the pad and its
+ * beam; the link sits over it.
+ */
+export const LAB_PAD: Box = { x: 60, y: 104, w: 50, h: GROUND - 104 };
+
+/**
+ * The second pad, at the end of the journey: under the green sign with the
+ * down arrow (x 48-76, bottom y 88) by the subway steps, left of where the
+ * party stands (right of x ~150).
+ */
+export const EXIT_PAD: Box = { x: 37, y: 90, w: 50, h: GROUND - 90 };
+
+/** Pad art on its own layer, so the scene never paints over it. */
+function teleportPad(box: Box, seed: number): string {
+  const r = rng(seed);
+  const { x, y, w } = box;
+  const p = new Pix();
+  // faint beam column above the emitter
+  const beam = p.layer();
+  beam.rect(x + 7, y + 2, w - 14, 139 - y - 2, 'rgba(34,225,255,0.06)');
+  beam.rect(x + 13, y + 2, w - 26, 139 - y - 2, 'rgba(34,225,255,0.08)', 'pad-glow');
+  for (let i = 0; i < 9; i++) {
+    beam.px(int(r, x + 9, x + w - 10), int(r, y + 4, 136), pick(r, [C.cyan, C.lilac, '#bff6ff']), i % 2 ? 'tw-a' : 'tw-b');
+  }
+  // plinth, shadow and emitter disc
+  const base = p.layer();
+  base.rect(x + 2, GROUND, w - 4, 1, '#060912');
+  base.rect(x, 145, w, 5, C.steelDark).rect(x, 145, w, 1, '#4a5a86');
+  base.rect(x + 4, 141, w - 8, 4, C.steel).rect(x + 4, 141, w - 8, 1, '#5a6a96');
+  // glowing ring and rim lights
+  const glow = p.layer();
+  glow.rect(x + 5, 139, w - 10, 2, 'rgba(34,225,255,0.3)', 'pad-glow');
+  glow.rect(x + 7, 142, w - 14, 2, C.cyan, 'pad-glow');
+  for (let i = 0; i < 7; i++) glow.px(x + 3 + i * 7, 147, i % 2 ? C.magenta : C.cyan, i % 2 ? 'bl-a' : 'bl-b');
+  return `<g class="pad">${p.toSvg()}</g>`;
+}
 
 function lab(): Omit<LocationDef, 'id' | 'x'> {
   const r = rng(23);
@@ -105,7 +145,7 @@ function lab(): Omit<LocationDef, 'id' | 'x'> {
   player(party, 186);
   return {
     w: LAB_W,
-    svg: `${p.toSvg()}<g class="pc-only">${pc.toSvg()}</g>`,
+    svg: `${p.toSvg()}${teleportPad(LAB_PAD, 29)}<g class="pc-only">${pc.toSvg()}</g>`,
     title: { x: 8, y: 26, w: 150, h: 110 },
     spots: [],
   };
@@ -446,7 +486,7 @@ function exit(): Omit<LocationDef, 'id' | 'x'> {
   // stairwell cut into the pavement
   top.rect(40, GROUND, 108, 10, C.black);
   for (let s = 0; s < 4; s++) top.rect(40, GROUND + 2 + s * 2, 108, 1, '#2a2142');
-  return { w: EXIT_W, svg: p.toSvg(), title: { x: 12, y: 26, w: 180, h: 50 }, spots: [{ x: 206, y: 44, w: 104, h: 28 }, { x: 206, y: 80, w: 104, h: 28 }] };
+  return { w: EXIT_W, svg: `${p.toSvg()}${teleportPad(EXIT_PAD, 31)}`, title: { x: 12, y: 26, w: 180, h: 50 }, spots: [{ x: 206, y: 44, w: 104, h: 28 }, { x: 206, y: 80, w: 104, h: 28 }] };
 }
 
 // ---------------------------------------------------------------- assembly

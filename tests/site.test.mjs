@@ -48,6 +48,7 @@ function pages() {
   return [
     ['index.html', html],
     ['404.html', readFileSync('dist/404.html', 'utf8')],
+    ['forge/index.html', readFileSync('dist/forge/index.html', 'utf8')],
   ];
 }
 
@@ -239,7 +240,7 @@ test('hero works without JS', () => {
   const hero = html.slice(start, end);
   assert.match(hero, /Ihor Leleka/);
   assert.ok(
-    hero.includes('I build agentic systems, distributed platforms and the engineering that keeps them reliable in production.'),
+    hero.includes('I build agentic systems and distributed platforms hands-on, and I stay with every one until it runs reliably in production.'),
     'tagline missing from static hero HTML',
   );
   assert.match(html, /&gt; booting ihor\.exe \.\.\. OK/, 'boot lines must be in static HTML');
@@ -261,6 +262,24 @@ test('generalist message', () => {
   assert.match(about, /every (layer|phase)/i);
   assert.match(about, /discovery/i);
   assert.match(about, /production/i);
+});
+
+test('the UK work base leads and Valencia reads as temporary', () => {
+  const about = section('about');
+  assert.match(about, /<dt[^>]*>Works for<\/dt>\s*<dd[^>]*>UK-based teams<\/dd>/);
+  assert.match(about, /<dt[^>]*>Working from<\/dt>\s*<dd[^>]*>Valencia, Spain \(for now\)<\/dd>/);
+  assert.doesNotMatch(about, /Home base/);
+  assert.doesNotMatch(html, /homeLocation/);
+  assert.match(readFileSync(join('dist', 'llms.txt'), 'utf8'), /Works for UK-based teams, currently from Valencia, Spain\./);
+});
+
+test('player card shows the four working traits and the hands-on message', () => {
+  const about = section('about');
+  for (const t of ['Pragmatic', 'Hard-working', 'Curious', 'Fast-moving']) {
+    assert.match(about, new RegExp(`<dt[^>]*>${t}</dt>`), `trait ${t} missing`);
+  }
+  assert.match(about, /hands-off/i);
+  assert.match(readFileSync(join('dist', 'llms.txt'), 'utf8'), /## How I work\n\n- Pragmatic:/);
 });
 
 test('SDLC coverage is a skill, not a separate location', () => {
@@ -592,6 +611,98 @@ test('fonts: latin subset only, preloaded for first paint', () => eachPage((doc)
 
 test('off-screen locations stop animating', () => {
   assert.match(allCss(), /\.loc\.offscreen \*[^{]*\{[^}]*animation-play-state:\s*paused/);
+});
+
+// --- Teleport pad (the way to the Forge) ---
+
+test('the Lab has a teleport pad link to the Forge', () => {
+  const hero = section('hero');
+  const links = [...hero.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter(([, attrs]) => /\shref="\/forge\/"/.test(attrs));
+  assert.equal(links.length, 1, 'expected one /forge/ link inside #hero');
+  const [, attrs, body] = links[0];
+  const label = /aria-label="([^"]*)"/.exec(attrs)?.[1] ?? body.replace(/<[^>]+>/g, '');
+  assert.match(label, /Forge/, 'pad link must name the Forge');
+  assert.match(body.replace(/<[^>]+>/g, ''), /Forge/, 'pad label must be visible text');
+  assert.match(attrs, /\sstyle="--bx:\d+;--by:\d+;--bw:\d+;--bh:\d+"/, 'pad link is placed over the pad in world mode');
+  assert.doesNotMatch(attrs, /target="_blank"/);
+});
+
+test('teleport pad art is its own layer, hidden from assistive tech', () => {
+  const scene = /<div class="loc-scene" aria-hidden="true">([\s\S]*?)<\/div>/.exec(section('hero'));
+  assert.ok(scene, 'Lab scene missing or not aria-hidden');
+  assert.match(scene[1], /<g class="pad"[^>]*>\s*<path/, 'pad art must sit on its own <g class="pad"> layer');
+  // layer order: the pad paints over the door (#18203a) and the floor (#0d1226)
+  const pad = scene[1].indexOf('<g class="pad"');
+  for (const fill of ['#18203a', '#0d1226']) {
+    const last = scene[1].lastIndexOf(`fill="${fill}"`);
+    assert.ok(last >= 0 && last < pad, `pad layer must come after the ${fill} paths`);
+  }
+});
+
+test('teleport pad is in view at camera 0, clear of the party and the door', () => {
+  const m = /<a\b[^>]*class="pad-link"[^>]*style="--bx:(\d+);--by:(\d+);--bw:(\d+);--bh:(\d+)"/.exec(section('hero'));
+  assert.ok(m, 'pad link placement missing');
+  const [x, y, w, h] = m.slice(1).map(Number);
+  // ~310 logical px are visible at camera 0 (1440x900, 1280x800); "Teleport
+  // back" pans up to ~25 px right; phones crop the scene to x 36-324.
+  assert.ok(x >= 40 && x + w <= 255, `pad x ${x}-${x + w} must sit inside 40-255`);
+  // the party stands at x ~117-182 (camera 0 to the /#hero pan); the HUD ends near y 95
+  assert.ok(x + w < 117 || x > 182, `pad x ${x}-${x + w} overlaps the party's stand`);
+  assert.ok(y >= 98 && y + h === 150, `pad box y ${y}-${y + h} must sit below the HUD and on the floor`);
+});
+
+test('the exit has a second teleport pad under the green down-arrow sign', () => {
+  const links = section('links');
+  const pads = [...links.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter(([, attrs]) => /\shref="\/forge\/"/.test(attrs));
+  assert.equal(pads.length, 1, 'expected one /forge/ link inside #links');
+  const [, attrs, body] = pads[0];
+  assert.match(attrs, /\sdata-teleport/, 'exit pad must play the beam too');
+  assert.match(body.replace(/<[^>]+>/g, ''), /Forge/, 'exit pad label must be visible text');
+  const m = /style="--bx:(\d+);--by:(\d+);--bw:(\d+);--bh:(\d+)"/.exec(attrs);
+  assert.ok(m, 'exit pad link is placed over the pad in world mode');
+  const [x, y, w, h] = m.slice(1).map(Number);
+  // the green sign with the down arrow spans x 48-76 and ends at y 88; the
+  // party stands right of x ~150 at the end of the world
+  assert.ok(x <= 48 && x + w >= 76, `exit pad x ${x}-${x + w} must sit under the green sign (x 48-76)`);
+  assert.ok(x + w < 150, `exit pad x ${x}-${x + w} overlaps the party's stand`);
+  assert.ok(y >= 88 && y + h === 150, `exit pad box y ${y}-${y + h} must sit under the sign and on the ground`);
+  const scene = /<div class="loc-scene" aria-hidden="true">([\s\S]*?)<\/div>/.exec(links);
+  assert.ok(scene && /<g class="pad"[^>]*>\s*<path/.test(scene[1]), 'exit pad art must sit on its own <g class="pad"> layer');
+});
+
+test('teleport beam runs only with motion allowed', () => {
+  const css = allCss();
+  const motion = allMediaBodies(css, 'prefers-reduced-motion:\\s*no-preference');
+  const beam = rules(motion).filter((r) => r.selectors.some((s) => s.includes('.beaming')) && /animation\s*:/.test(r.body));
+  assert.ok(beam.length > 0, 'beam animation must sit inside @media (prefers-reduced-motion: no-preference)');
+  for (const r of beam) for (const s of r.selectors) assert.match(s, /:not\(\.motion-off\)/,`beam must stop under .motion-off: ${s}`);
+  for (const r of rules(stripMedia(css))) {
+    if (r.selectors.some((s) => s.includes('.beaming'))) assert.doesNotMatch(r.body, /animation\s*:/, 'beam animation outside the motion media block');
+  }
+});
+
+test('teleport script skips the beam under reduced or paused motion', () => {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map(([, attrs, body]) => {
+    const src = /\ssrc="([^"]+)"/.exec(attrs);
+    return src ? readFileSync(join('dist', src[1]), 'utf8') : body;
+  });
+  const world = scripts.find((s) => s.includes('beaming'));
+  assert.ok(world, 'world script must toggle .beaming');
+  assert.match(world, /motion-off/);
+  assert.match(world, /prefers-reduced-motion/);
+  assert.match(world, /pageshow/, 'a page restored from bfcache must reset the pad');
+  assert.match(world, /clearTimeout/, 'aborting the beam must cancel the pending navigation');
+});
+
+test('forge header art is decorative pixel art', () => {
+  const forgeDoc = readFileSync('dist/forge/index.html', 'utf8');
+  const header = /<header class="forge-header"[\s\S]*?<\/header>/.exec(forgeDoc)?.[0] ?? '';
+  const art = /<svg\b[^>]*class="forge-art"[^>]*>[\s\S]*?<\/svg>/.exec(header)?.[0];
+  assert.ok(art, 'forge header art missing');
+  assert.match(art, /aria-hidden="true"/);
+  assert.match(art, /shape-rendering="crispEdges"/);
+  assert.ok((art.match(/<path /g) ?? []).length >= 8, 'expected a drawn scene');
+  assert.ok(art.length < 30 * 1024, `header art is ${art.length} bytes`);
 });
 
 test('each rabbit has its own idle poses', () => {

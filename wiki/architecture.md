@@ -3,7 +3,7 @@ id: architecture
 kind: decision
 scope: project-specific
 status: active
-last_verified: 2026-12-08
+last_verified: 2026-12-10
 applies_to:
   - world
 ---
@@ -34,8 +34,14 @@ breakpoints that pick a mode.
 - In world mode the left and right arrow keys walk the party (hold to walk,
   tap for one step) by scrolling the page. Modified keys, form fields and an
   open detail popover keep the browser's own arrow-key behaviour.
-- All art is drawn in code at build time; the only client script is the world
-  script (camera and party).
+- All art is drawn in code at build time; the only client script on the home
+  page is the world script (camera and party).
+- The Forge (`/forge/`) is a second page outside the world, reached by the
+  two teleport pads (in the Lab, and at the exit under the green down-arrow
+  sign) and the nav link. The world script only handles `/#` anchors (a pad
+  link is a plain link that plays a beam in world mode and then navigates);
+  the Lab pad must sit inside the camera-0 view. See
+  [Forge](components/forge.md).
 
 ## Rationale
 

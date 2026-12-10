@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/forge.css';
+import { forge } from '../data/forge';
+import { forgeMeta } from '../seo/meta';
+import { forgeHeaderSvg } from '../world/forge-art';
+import Guide from '../components/forge/Guide.astro';
+import Composer from '../components/forge/Composer.svelte';
+---
+<Base title={forgeMeta.title} description={forgeMeta.description} wide>
+  <div class="forge">
+    <header class="forge-header">
+      <a class="btn forge-back" href="/#hero">{forge.teleportBack}</a>
+      <h1 class="forge-title">{forge.title}</h1>
+      <Fragment set:html={forgeHeaderSvg()} />
+      <p class="forge-lead">{forge.lead}</p>
+    </header>
+
+    <section id="composer" class="forge-section forge-composer" aria-label={forge.composer.label}>
+      <noscript><p class="forge-note">{forge.noJs}</p></noscript>
+      <Composer
+        client:load
+        copy={forge.composer}
+        reviewCopy={forge.review}
+        flagsCopy={forge.flags}
+        actionsCopy={forge.actions}
+      />
+    </section>
+
+    <Guide />
+  </div>
+</Base>
