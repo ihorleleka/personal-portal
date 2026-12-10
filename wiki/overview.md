@@ -3,7 +3,7 @@ id: overview
 kind: reference
 scope: project-specific
 status: active
-last_verified: 2026-12-08
+last_verified: 2026-12-10
 applies_to:
   - site
 ---
@@ -23,9 +23,13 @@ a playful developer home, not a job-hunting page.
 ## Key facts
 
 - Astro with static output, TypeScript, plain Astro components and CSS. No UI
-  framework, no server code, no third-party requests; fonts are self-hosted via
+  framework on the home page; Svelte 5 is used only for the Forge composer on
+  `/forge/`. No server code, no third-party requests; fonts are self-hosted via
   `@fontsource`.
-- All copy lives in `src/data/site.ts`; edit copy there, not in components.
+- All copy lives in `src/data/` (`site.ts`, and `forge.ts` for the Forge); edit
+  copy there, not in components.
+- `/forge/` (`src/pages/forge.astro`, `src/components/forge/`, `src/forge/`) is
+  an in-browser APM `apm.yml` composer; see [Forge](components/forge.md).
 - `src/world/` draws the scenery and sprites at build time as inline SVG.
 - `src/components/world/` renders the five locations; `src/scripts/world.ts`
   picks the mode and wires `camera.ts` (world mode), `stroll.ts` (postcard

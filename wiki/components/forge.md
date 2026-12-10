@@ -1,0 +1,71 @@
+---
+id: forge
+kind: reference
+scope: project-specific
+status: active
+last_verified: 2026-12-10
+applies_to:
+  - forge
+---
+
+# The Forge (/forge/)
+
+## Use this when
+
+You change the Forge page, its `src/forge/` logic, share links, downloads, the
+YAML editor, or anything that loads on `/forge/`.
+
+## Summary
+
+An in-browser composer of Microsoft APM `apm.yml` agent setups across several
+repositories. It only writes files; APM's own `apm.yml` and `apm.lock.yaml`
+stay authoritative and APM does the installing. Fully static, no network.
+
+## Key facts
+
+- Source of truth: one YAML `Document` per repository. The form is a
+  projection that edits that document (comments and unknown keys survive); the
+  YAML view edits the selected repository's text. A bundle is those documents
+  plus a name.
+- Stack: a Svelte 5 island on `/forge/` only, never the home page. Pure logic
+  lives in `src/forge/*.ts` (framework-free, erasable TypeScript, imports with
+  `.ts` extensions, tested directly by `node --test`); browser glue in
+  `src/scripts/forge/`; copy in `src/data/forge.ts`. Controls are disabled
+  until the island mounts so the no-JS page does not look usable.
+- Share link: `/forge/#b=1.<base64url(deflate-raw(bundle yaml))>`. An unknown
+  version is an error, never a guess. Warn above 8,000 characters
+  (`LINK_WARN_CHARS`). After a link is opened or shared, `#b=` is cleared with
+  `history.replaceState` so reloads keep the edited draft.
+- Repository paths: relative child paths only (`.` or `seg/seg`); no absolute,
+  no `..`, no empty segment, no backslash.
+- Errors disable the `apm.yml` and zip downloads, never the share link or the
+  `.agentbundle.yaml` download (a sharing artifact, not an install file). Review
+  flags only warn.
+- Review flags (runs a command, possible secret, insecure source, unpinned) are
+  computed from the raw YAML, not the form view, so no shape can hide a command
+  or secret. Content from a link is untrusted and rendered as text only.
+- CSP: CodeMirror mounts inside a shadow root (adoptedStyleSheets, because
+  `<style>` is blocked) and its lint theme sets `backgroundImage: none` (the
+  default uses `data:` images, blocked by `img-src 'self'`). No CSP directive
+  was added; Astro hashes the island bootstrap script.
+- Budget: `/forge/` JavaScript (inline plus `dist/_astro/*.js` not used by the
+  home page) stays at or under 250 KB gzip; CodeMirror loads lazily. The home
+  page budget is unchanged.
+- The APM manifest JSON schema 0.1.48 is vendored in `tests/fixtures`; targets
+  and shapes follow it. A generated two-repo bundle passed `apm install
+  --dry-run` with APM 0.39.4.
+- URL form is `/forge/` everywhere (canonical of the directory build). The Lab
+  teleport pad links there and must stay inside the camera-0 view.
+
+## Evidence
+
+- `src/forge/link.ts`
+- `src/forge/yaml-io.ts`
+- `src/forge/review.ts`
+- `src/scripts/forge/editor.ts`
+- `tests/forge-page.test.mjs`
+- `docs/superpowers/specs/2026-12-10-forge-design.md`
+
+## Retrieval hints
+
+forge, apm.yml, share link, #b=, agentbundle, composer, svelte island, codemirror csp, teleport pad

@@ -3,7 +3,7 @@ id: index
 kind: reference
 scope: project-specific
 status: active
-last_verified: 2026-12-08
+last_verified: 2026-12-10
 ---
 
 # Wiki Index
@@ -24,6 +24,7 @@ deployed and operated.
 - [Architecture](architecture.md): world mode vs postcard mode, build-time pixel art.
 - [Content and privacy rule](rules/content-and-privacy.md): what may and may not appear on the page.
 - [Accessibility rule](rules/accessibility.md): WCAG 2.2 AA in both modes, pause motion, keyboard and screen readers.
+- [The Forge](components/forge.md): the /forge/ APM apm.yml composer, share links, CSP and budget.
 - [Pixel-art world](components/pixel-art-world.md): scenery, sprites and the characters' intent.
 - [SEO and social cards](components/seo.md): head metadata, JSON-LD, og.png, robots, sitemap, llms.txt.
 - [Deploy runbook](operations/deploy.md): Cloudflare Pages and the custom domain.
