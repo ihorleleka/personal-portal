@@ -19,6 +19,10 @@ export const forge = {
     view: 'Show',
     viewForm: 'Form',
     viewYaml: 'YAML',
+    viewBundle: 'Bundle',
+    bundleTitle: '.agentbundle.yaml',
+    bundleHint: 'Read-only: every repository in one file. Edit each repository in Form or YAML.',
+    bundleStale: 'The YAML has errors: this shows the last version that parsed.',
     synced: 'Synced',
     paused: 'YAML has errors — form paused',
     pausedHelp: 'Fix the marked lines in the YAML and the form comes back.',
@@ -79,6 +83,68 @@ export const forge = {
     moreKeys: '{n} more keys, edit in YAML:',
     moreKey: '1 more key, edit in YAML:',
   },
+  /** Review panel. Pairs are [one, many]; `{n}` and `{repo}` are replaced in code. */
+  review: {
+    title: 'Review',
+    intro: 'What this setup will do, in plain words. Read it before you install a setup someone sent you.',
+    repos: ['{n} repo', '{n} repos'],
+    packages: ['{n} package', '{n} packages'],
+    mcp: ['{n} MCP server', '{n} MCP servers'],
+    targets: 'Targets:',
+    noTargets: 'none',
+    flagsTitle: 'Check these before you install',
+    noFlags: 'Nothing flagged: no commands, plain http://, literal secrets or unpinned packages.',
+    noErrors: 'No errors.',
+    errors: ['{n} error', '{n} errors'],
+    errorsHelp: 'Downloads are off until they are fixed.',
+    draft: ['Draft with 1 error', 'Draft with {n} errors'],
+    draftHelp: 'The setup you opened is not finished. Fix the marked fields before you download it.',
+    inRepo: 'in {repo}',
+  },
+  /** Plain-spoken risk flags: what each one means for the person installing. */
+  flags: {
+    'runs-command': {
+      title: 'Runs a command',
+      text: 'Runs a command on your machine when the agent starts it. Only keep it if you trust the command.',
+    },
+    'possible-secret': {
+      title: 'Possible secret',
+      text: 'A value is written in the file instead of a ${VAR} reference. Anyone with the link or file can read it.',
+    },
+    'insecure-source': {
+      title: 'Plain http://',
+      text: 'Fetched without encryption, so anyone on the network path can change what you get.',
+    },
+    unpinned: {
+      title: 'Not pinned',
+      text: 'No version pin: you get whatever the source holds on the day you install.',
+    },
+  },
+  /** Share link, downloads and opening links. */
+  actions: {
+    title: 'Share and download',
+    copyLink: 'Copy share link',
+    copied: 'Link copied',
+    copyFallback: 'Press Ctrl+C / Cmd+C to copy',
+    linkField: 'Share link',
+    linkStale: 'The YAML has errors: the link holds the last version that parsed.',
+    linkLong: 'This link is {n} characters long and some chat tools cut long links. Send the file from "Download .agentbundle.yaml" instead.',
+    downloadApm: 'Download apm.yml',
+    downloadApmOf: 'of {repo}',
+    downloadZip: 'Download .zip',
+    downloadBundle: 'Download .agentbundle.yaml',
+    filesHint: 'apm.yml is the selected repository. The .zip holds every repository’s apm.yml in its folder plus .agentbundle.yaml, the file the Forge opens again.',
+    disabled: ['Fix the error above to download.', 'Fix the {n} errors above to download.'],
+    disabledPaused: 'Fix the YAML errors to download.',
+    linkVersion: 'This link was made by a newer Forge, so it cannot be opened here. Your draft is unchanged.',
+    linkDamaged: 'This link is incomplete or damaged. Your draft is unchanged.',
+    linkInvalid: 'This link does not hold a setup the Forge can open. Your draft is unchanged.',
+    dismiss: 'Dismiss',
+    replaceTitle: 'Replace your current draft?',
+    replaceText: 'The link holds a different setup. Replacing it discards the draft saved in this browser.',
+    replaceYes: 'Replace draft',
+    replaceNo: 'Keep my draft',
+  },
   getStarted: {
     title: 'Get started',
     intro: 'Install APM once, then add the setup you composed above to any repository.',
@@ -90,6 +156,9 @@ export const forge = {
 };
 
 export type ComposerCopy = typeof forge.composer;
+export type ReviewCopy = typeof forge.review;
+export type FlagsCopy = typeof forge.flags;
+export type ActionsCopy = typeof forge.actions;
 
 export const forgeMeta = {
   title: 'The Forge · Compose an APM agent setup',

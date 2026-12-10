@@ -40,6 +40,29 @@ test('forge has teleport back and no-JS note', () => {
   assert.match(noscript[1], /needs JavaScript/i);
 });
 
+/** Visible text of the element with this id (enough for simple server-rendered markup). */
+const textOfId = (doc, id) => {
+  const m = new RegExp(`<(\\w+)[^>]*\\sid="${id}"[^>]*>([\\s\\S]*?)</\\1>`).exec(doc);
+  return m ? m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() : undefined;
+};
+
+test('forge composer has a Bundle view, share and download buttons, and a Review region', () => {
+  const doc = forgeHtml();
+  const segs = [...doc.matchAll(/<label class="seg[^"]*"[^>]*>([\s\S]*?)<\/label>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+  assert.ok(segs.includes('Bundle'), `view switch: ${segs.join(', ')}`);
+  const buttons = [...doc.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map(([, attrs, body]) => {
+    const label = /aria-label="([^"]*)"/.exec(attrs);
+    return (label ? label[1] : body.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+  });
+  for (const name of ['Copy share link', 'Download apm.yml', 'Download .zip', 'Download .agentbundle.yaml']) {
+    assert.ok(buttons.includes(name), `missing button "${name}" in ${JSON.stringify(buttons)}`);
+  }
+  const names = [...doc.matchAll(/<\w+\b[^>]*role="region"[^>]*>/g)].map(
+    ([tag]) => /aria-label="([^"]*)"/.exec(tag)?.[1] ?? textOfId(doc, /aria-labelledby="([^"]*)"/.exec(tag)?.[1]),
+  );
+  assert.ok(names.includes('Review'), `regions: ${JSON.stringify(names)}`);
+});
+
 test('forge JS budget', () => {
   const doc = forgeHtml();
   const home = readFileSync('dist/index.html', 'utf8');

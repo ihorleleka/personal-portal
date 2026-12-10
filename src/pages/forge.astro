@@ -15,7 +15,13 @@ import Composer from '../components/forge/Composer.svelte';
 
     <section id="composer" class="forge-section forge-composer" aria-label={forge.composer.label}>
       <noscript><p class="forge-note">{forge.noJs}</p></noscript>
-      <Composer client:load copy={forge.composer} />
+      <Composer
+        client:load
+        copy={forge.composer}
+        reviewCopy={forge.review}
+        flagsCopy={forge.flags}
+        actionsCopy={forge.actions}
+      />
     </section>
 
     <section id="get-started" class="forge-section forge-prose" aria-labelledby="get-started-title">
