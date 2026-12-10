@@ -807,8 +807,8 @@ html.world-on .pad-link:focus-visible .pad-label {
 html.world-on .pad-link::before {
   content: '';
   position: absolute;
-  /* over the emitter disc (LAB_PAD: 46 x 38, disc top 9 above the floor) */
-  inset: 0 15% calc(9 / 38 * 100%);
+  /* over the emitter disc (disc top 9 logical px above the floor) */
+  inset: 0 15% calc(9 / var(--bh) * 100%);
   background: linear-gradient(to top, rgba(191, 246, 255, 0.95), rgba(34, 225, 255, 0.55) 60%, rgba(34, 225, 255, 0));
   opacity: 0;
   pointer-events: none;

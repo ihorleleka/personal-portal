@@ -613,6 +613,24 @@ test('teleport pad art is its own layer, hidden from assistive tech', () => {
   const scene = /<div class="loc-scene" aria-hidden="true">([\s\S]*?)<\/div>/.exec(section('hero'));
   assert.ok(scene, 'Lab scene missing or not aria-hidden');
   assert.match(scene[1], /<g class="pad"[^>]*>\s*<path/, 'pad art must sit on its own <g class="pad"> layer');
+  // layer order: the pad paints over the door (#18203a) and the floor (#0d1226)
+  const pad = scene[1].indexOf('<g class="pad"');
+  for (const fill of ['#18203a', '#0d1226']) {
+    const last = scene[1].lastIndexOf(`fill="${fill}"`);
+    assert.ok(last >= 0 && last < pad, `pad layer must come after the ${fill} paths`);
+  }
+});
+
+test('teleport pad is in view at camera 0, clear of the party and the door', () => {
+  const m = /<a\b[^>]*class="pad-link"[^>]*style="--bx:(\d+);--by:(\d+);--bw:(\d+);--bh:(\d+)"/.exec(section('hero'));
+  assert.ok(m, 'pad link placement missing');
+  const [x, y, w, h] = m.slice(1).map(Number);
+  // ~310 logical px are visible at camera 0 (1440x900, 1280x800); "Teleport
+  // back" pans up to ~25 px right; phones crop the scene to x 36-324.
+  assert.ok(x >= 40 && x + w <= 255, `pad x ${x}-${x + w} must sit inside 40-255`);
+  // the party stands at x ~117-182 (camera 0 to the /#hero pan); the HUD ends near y 95
+  assert.ok(x + w < 117 || x > 182, `pad x ${x}-${x + w} overlaps the party's stand`);
+  assert.ok(y >= 98 && y + h === 150, `pad box y ${y}-${y + h} must sit below the HUD and on the floor`);
 });
 
 test('teleport beam runs only with motion allowed', () => {
@@ -635,6 +653,8 @@ test('teleport script skips the beam under reduced or paused motion', () => {
   assert.ok(world, 'world script must toggle .beaming');
   assert.match(world, /motion-off/);
   assert.match(world, /prefers-reduced-motion/);
+  assert.match(world, /pageshow/, 'a page restored from bfcache must reset the pad');
+  assert.match(world, /clearTimeout/, 'aborting the beam must cancel the pending navigation');
 });
 
 test('forge header art is decorative pixel art', () => {

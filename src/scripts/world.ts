@@ -85,16 +85,27 @@ function initTeleport(track: HTMLElement): void {
   if (!link) return;
   const root = document.documentElement;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let timer = 0;
+  const abort = (): void => {
+    window.clearTimeout(timer);
+    timer = 0;
+    link.classList.remove('beaming');
+  };
   link.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (!root.classList.contains('world-on') || root.classList.contains('motion-off') || reduce.matches) return;
     e.preventDefault();
-    if (link.classList.contains('beaming')) return;
+    if (timer) return;
     link.classList.add('beaming');
-    window.setTimeout(() => window.location.assign(link.href), BEAM_MS);
+    timer = window.setTimeout(() => {
+      timer = 0;
+      window.location.assign(link.href);
+    }, BEAM_MS);
   });
-  // Coming back from the Forge through the back/forward cache: pad at rest.
-  window.addEventListener('pageshow', () => link.classList.remove('beaming'));
+  // Leaving another way mid-beam, or coming back through the back/forward
+  // cache: no pending jump, pad at rest.
+  window.addEventListener('pagehide', abort);
+  window.addEventListener('pageshow', abort);
 }
 
 /**

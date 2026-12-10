@@ -28,10 +28,13 @@ export interface LocationDef {
 const LAB_W = 360;
 export const LAB_WINDOW: Box = { x: 156, y: 26, w: 160, h: 86 };
 /**
- * The teleport pad to the Forge: on the floor right of the desk, in front of
- * the exit door. The box spans the pad and its beam; the link sits over it.
+ * The teleport pad to the Forge: on the floor in front of the racks, left of
+ * where the party stands, so it is in view at camera 0 (about 310 logical px
+ * wide at 1440x900 and 1280x800), after "Teleport back" and in the phone crop
+ * (x 36-324), and under the HUD (bottom ~95). The box spans the pad and its
+ * beam; the link sits over it.
  */
-export const LAB_PAD: Box = { x: 306, y: 112, w: 46, h: GROUND - 112 };
+export const LAB_PAD: Box = { x: 60, y: 104, w: 50, h: GROUND - 104 };
 
 /** Pad art on its own layer, so the door and floor never paint over it. */
 function teleportPad(): string {
