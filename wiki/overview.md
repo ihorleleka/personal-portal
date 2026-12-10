@@ -36,7 +36,8 @@ a playful developer home, not a job-hunting page.
   mode) and `party.ts` (the walking sprite both share).
 - `npm test` builds and runs `node:test` checks against `dist/index.html`
   (content rules, accessibility, layout regressions, a 120 KB gzip budget).
-- Node 24 (`.nvmrc`). Designs live in `docs/superpowers/specs/`.
+- Node 24 (`.nvmrc`). Working design specs and plans stay local in
+  `docs/superpowers/` (git-ignored); durable decisions belong in this wiki.
 
 ## Evidence
 

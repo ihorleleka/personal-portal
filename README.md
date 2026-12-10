@@ -21,7 +21,7 @@ A fully static [Astro](https://astro.build) site on Cloudflare, with a strict ha
 
 - The pixel-art world is drawn in code at build time (`src/world/`). There are no image assets, and phones, reduced motion and no-JS get the same scenes as plain postcards.
 - The Forge is a [Svelte](https://svelte.dev) island with a [CodeMirror](https://codemirror.net) editor. Its logic (`src/forge/`) is framework-free and tested with `node:test`.
-- All copy lives in `src/data/`, and design notes live in `wiki/` and `docs/`.
+- All copy lives in `src/data/`, and design notes live in `wiki/`.
 
 ## Run it locally
 

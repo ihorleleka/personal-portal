@@ -76,7 +76,6 @@ keeps content in one place and makes the fallback the safe default.
 - `src/scripts/camera.ts#createCamera`
 - `src/scripts/stroll.ts#createStroll`
 - `src/styles/world.css`
-- `docs/superpowers/specs/2026-12-08-side-scroller-world-design.md`
 
 ## Retrieval hints
 

@@ -41,7 +41,6 @@ never exposes contact or employment details.
 ## Evidence
 
 - `tests/site.test.mjs`
-- `docs/superpowers/specs/2026-12-08-personal-portal-design.md`
 
 ## Retrieval hints
 

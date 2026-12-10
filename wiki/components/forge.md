@@ -76,7 +76,6 @@ stay authoritative and APM does the installing. Fully static, no network.
 - `src/forge/review.ts`
 - `src/scripts/forge/editor.ts`
 - `tests/forge-page.test.mjs`
-- `docs/superpowers/specs/2026-12-10-forge-design.md`
 - A generated two-repo bundle passed `apm install --dry-run` with APM 0.39.4
   (2026-12-10).
 

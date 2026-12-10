@@ -33,7 +33,6 @@ deployed and operated.
 ## Evidence
 
 - `README.md`
-- `docs/superpowers/specs/2026-12-08-side-scroller-world-design.md`
 
 ## Retrieval hints
 
