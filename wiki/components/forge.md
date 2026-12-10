@@ -50,9 +50,10 @@ stay authoritative and APM does the installing. Fully static, no network.
   message when the Clipboard API fails.
 - Review flags (unreadable, runs a command, possible secret, insecure source,
   unpinned) are computed from the raw YAML of both `dependencies` and
-  `devDependencies` with aliases resolved (`toJS({ maxAliasCount: 100 })`), not
-  the form view, so no entry shape, block or anchor can hide a command or
-  secret. A manifest that cannot be resolved (alias bomb) gets an "unreadable"
+  `devDependencies` with aliases and merge keys resolved (re-parsed with
+  `merge: true`, because APM's YAML 1.1 loader honours `<<`, then
+  `toJS({ maxAliasCount: 100 })`), not the form view, so no entry shape, block,
+  anchor or merge can hide a command or secret. A manifest that cannot be resolved (alias bomb) gets an "unreadable"
   flag. URLs with credentials in them count as possible secrets. Content from a
   link is untrusted and rendered as text only.
 - CSP: CodeMirror mounts inside a shadow root (adoptedStyleSheets, because

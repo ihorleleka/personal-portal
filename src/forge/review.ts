@@ -1,3 +1,4 @@
+import { parseDocument } from 'yaml';
 import type { Bundle } from './types.ts';
 import { depsView, manifestView } from './yaml-io.ts';
 import type { PackageEntry } from './types.ts';
@@ -93,11 +94,12 @@ export function reviewBundle(b: Bundle): Review {
       packages += v.packages.length;
       mcp += v.mcp.length;
     }
-    // Flags come from the raw YAML with aliases resolved, so no entry shape,
-    // dependency block or anchor can hide a command, a source or a secret.
+    // Flags come from the raw YAML with aliases and merge keys (`<<: *a`, which
+    // APM's YAML 1.1 loader honours) resolved, so no entry shape, dependency
+    // block, anchor or merge can hide a command, a source or a secret.
     let root: unknown;
     try {
-      root = repo.doc.toJS({ maxAliasCount: 100 });
+      root = parseDocument(repo.doc.toString(), { merge: true }).toJS({ maxAliasCount: 100 });
     } catch {
       add('unreadable', copy.unreadable);
       return;
