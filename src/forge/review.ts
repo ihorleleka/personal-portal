@@ -1,3 +1,4 @@
+import { isNode } from 'yaml';
 import type { Bundle } from './types.ts';
 import { manifestView } from './yaml-io.ts';
 import { validateBundle } from './validate.ts';
@@ -7,10 +8,13 @@ export interface Flag { repo: number; kind: FlagKind; label: string }
 export interface Review { repos: number; targets: string[]; packages: number; mcp: number; flags: Flag[]; errors: number }
 
 const insecure = (s: string | undefined) => /^\s*http:\/\//i.test(s ?? '');
-/** A value is safe only when every `${...}` reference is the sole variable content (no literal text besides a plain prefix like `Bearer `). */
-const isLiteral = (v: string) => {
-  const rest = v.replace(/\$\{[^}]*\}/g, '');
-  if (rest === v) return true; // no reference at all
+const show = (v: unknown): string => (typeof v === 'string' ? v : v === undefined ? '(none)' : JSON.stringify(v));
+/** Safe only when empty or a `${VAR}` reference, optionally after an auth scheme prefix such as `Bearer `. Anything else (any type) is possibly literal. */
+const isLiteral = (val: unknown): boolean => {
+  if (val === '') return false;
+  if (typeof val !== 'string') return true;
+  const rest = val.replace(/\$\{[^}]*\}/g, '');
+  if (rest === val) return true; // no reference at all
   return !/^(\s*(Bearer|Basic|Token)\s+)?\s*$/i.test(rest);
 };
 
@@ -34,17 +38,25 @@ export function reviewBundle(b: Bundle): Review {
         if (!p.ref) add('unpinned', `Git package ${p.git} has no ref pin`);
       }
     }
-    for (const m of v.mcp) {
-      if (m.kind !== 'self') continue;
-      if (m.transport === 'stdio' || (!m.transport && m.command)) {
-        add('runs-command', `MCP server ${m.name} runs a command on your machine: ${[m.command ?? '(none)', ...(m.args ?? [])].join(' ')}`);
+    // MCP flags come from the raw YAML so no entry shape can hide a command or secret.
+    const rawMcp = repo.doc.getIn(['dependencies', 'mcp'], true);
+    const list = isNode(rawMcp) ? rawMcp.toJSON() : rawMcp;
+    for (const m of Array.isArray(list) ? list : []) {
+      if (!m || typeof m !== 'object' || Array.isArray(m)) continue;
+      const e = m as Record<string, unknown>;
+      const name = show(e.name);
+      if (e.command !== undefined || e.transport === 'stdio') {
+        const args = e.args === undefined ? [] : Array.isArray(e.args) ? e.args : [e.args];
+        add('runs-command', `MCP server ${name} runs a command on your machine: ${[show(e.command), ...args.map(show)].join(' ')}`);
       }
-      if (insecure(m.url)) add('insecure-source', `MCP server ${m.name} connects over http://: ${m.url}`);
-      for (const [k, val] of Object.entries(m.env ?? {})) {
-        if (isLiteral(String(val))) add('possible-secret', `MCP server ${m.name}: env ${k} looks like a literal value, not a \${VAR} reference`);
-      }
-      for (const [k, val] of Object.entries(m.headers ?? {})) {
-        if (isLiteral(String(val))) add('possible-secret', `MCP server ${m.name}: header ${k} looks like a literal value, not a \${VAR} reference`);
+      if (typeof e.url === 'string' && insecure(e.url)) add('insecure-source', `MCP server ${name} connects over http://: ${e.url}`);
+      for (const [field, label] of [['env', 'env'], ['headers', 'header']] as const) {
+        const bag = e[field];
+        if (bag === undefined || bag === null) continue;
+        const entries: [string, unknown][] = typeof bag === 'object' && !Array.isArray(bag) ? Object.entries(bag) : [[field, bag]];
+        for (const [k, val] of entries) {
+          if (isLiteral(val)) add('possible-secret', `MCP server ${name}: ${label} ${k} looks like a literal value, not a \${VAR} reference`);
+        }
       }
     }
   });

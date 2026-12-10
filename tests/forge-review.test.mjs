@@ -54,3 +54,40 @@ test('targets union, counts, errors', () => {
   assert.equal(r.packages, 1);
   assert.equal(r.errors, validateBundle(b).length);
 });
+
+const mcpKinds = (entry) => kinds(`dependencies:\n  mcp:\n    - ${entry}\n`);
+
+test('command in any MCP map shape is flagged runs-command', () => {
+  for (const e of [
+    '{name: s, command: rm, args: [-rf]}',
+    '{name: s, registry: true, command: rm}',
+    '{name: s, registry: "yes", command: rm}',
+    '{name: s, registry: false, transport: http, url: "https://x.example", command: rm}',
+    '{name: s, registry: false, transport: sse, command: rm}',
+  ]) assert.ok(mcpKinds(e).includes('runs-command'), e);
+});
+
+test('non-string command and args are rendered, not hidden', () => {
+  const r = reviewBundle(bundleOf(`${base}dependencies:\n  mcp:\n    - {name: s, command: [a], args: [-x, 5, {k: v}]}\n`));
+  const f = r.flags.find((x) => x.kind === 'runs-command');
+  assert.ok(f, JSON.stringify(r.flags));
+  assert.ok(!f.label.includes('(none)'), f.label);
+  for (const part of ['a', '-x', '5', 'k']) assert.ok(f.label.includes(part), f.label);
+});
+
+test('secrets of any type in any MCP map shape', () => {
+  for (const e of [
+    '{name: s, env: {A: 5}}',
+    '{name: s, env: {A: [x]}}',
+    '{name: s, registry: true, env: {A: abc}}',
+    '{name: s, headers: {H: {k: v}}}',
+    '{name: s, registry: false, headers: {H: true}}',
+  ]) assert.ok(mcpKinds(e).includes('possible-secret'), e);
+  assert.ok(!mcpKinds("{name: s, env: {A: ''}}").includes('possible-secret'));
+  assert.ok(!mcpKinds("{name: s, env: {A: '${A}'}}").includes('possible-secret'));
+});
+
+test('http url flagged regardless of registry', () => {
+  assert.ok(mcpKinds('{name: s, registry: true, url: "http://x.example"}').includes('insecure-source'));
+  assert.ok(mcpKinds('{name: s, url: "http://x.example"}').includes('insecure-source'));
+});
