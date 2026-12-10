@@ -25,10 +25,11 @@ export const socials: { label: 'GitHub' | 'LinkedIn'; href: string }[] = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ihorleleka' },
 ];
 
-export const nav: { label: string; href: `/#${string}` }[] = [
+export const nav: { label: string; href: `/#${string}` | '/forge' }[] = [
   { label: 'About', href: '/#about' },
   { label: 'Skills', href: '/#skills' },
   { label: 'Built', href: '/#built' },
+  { label: 'Forge', href: '/forge' },
 ];
 
 export const skillGroups: { title: string; items: string[] }[] = [

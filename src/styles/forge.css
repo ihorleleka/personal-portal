@@ -1,0 +1,25 @@
+.forge-header {
+  padding-block: 2rem 1rem;
+}
+.forge-title {
+  font-family: var(--font-pixel);
+  font-size: clamp(1.2rem, 4vw, 2rem);
+  color: var(--green);
+  margin: 0 0 1rem;
+}
+.forge-lead {
+  max-width: 40rem;
+  color: var(--muted);
+}
+.forge-back {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+}
+.forge-section {
+  padding-block: 1.5rem;
+}
+.forge-note {
+  border: var(--border-thin) solid var(--panel-edge);
+  background: var(--panel);
+  padding: var(--space);
+}

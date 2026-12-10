@@ -48,6 +48,7 @@ function pages() {
   return [
     ['index.html', html],
     ['404.html', readFileSync('dist/404.html', 'utf8')],
+    ['forge/index.html', readFileSync('dist/forge/index.html', 'utf8')],
   ];
 }
 
