@@ -41,6 +41,9 @@ So the files it produces must really install. It is a static app, not a demo.
   must look as good as current Microsoft or Anthropic developer pages.
 - **Dependencies stay few.** Anything is allowed on this page if needed
   (even WebAssembly), but no dependency without a reason.
+- **The composer is a Svelte 5 island** (decided 2026-12-10, after the plan
+  was written): Svelte only on `/forge/`, never on the home page. Pure
+  logic stays framework-free TypeScript; the guide stays static Astro.
 - **CSP stays strict.** Change it as the page needs, but allow only what the
   page actually uses.
 
