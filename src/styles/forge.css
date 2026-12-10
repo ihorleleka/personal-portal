@@ -940,3 +940,150 @@ html.motion-off .forge *::before,
 html.motion-off .forge *::after {
   transition: none !important;
 }
+
+/* ---- get started and how it works ---------------------------------------- */
+
+.guide [hidden] {
+  display: none !important;
+}
+.guide h2 {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.9rem, 2.6vw, 1.2rem);
+  color: var(--cyan);
+  line-height: 1.5;
+}
+.guide-os {
+  margin: 1rem 0 0.5rem;
+}
+.steps {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.step {
+  min-width: 0;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--fg-line);
+  border-left: 3px solid var(--purple);
+  border-radius: var(--fg-radius);
+  background: var(--panel);
+}
+.step-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+.step-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid var(--green);
+  border-radius: 50%;
+  color: var(--green);
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+}
+.step-text {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+.cmd-block {
+  margin-top: 0.75rem;
+}
+.cmd-lead,
+.os-tag {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.os-tag {
+  color: var(--cyan);
+  font-weight: 700;
+}
+.guide--js .os-tag {
+  display: none;
+}
+.os-variant {
+  margin-bottom: 0.5rem;
+}
+.cmd {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+.cmd pre {
+  margin: 0;
+  padding: 0.7rem 5.5rem 0.7rem 1rem;
+  overflow-x: auto;
+  background: var(--fg-ctl);
+  border: 1px solid var(--fg-line);
+  border-radius: var(--fg-radius);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  tab-size: 2;
+}
+.cmd pre:focus-visible,
+.cmd-copy:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  box-shadow: var(--fg-glow);
+}
+.cmd-copy {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--fg-line-hover);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.cmd-copy:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.guide-status {
+  min-height: 1.4em;
+  margin: 0.75rem 0 0;
+  color: var(--green);
+  font-size: 0.85rem;
+}
+.how-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+@media (min-width: 40rem) {
+  .how-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.how-card {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--fg-line);
+  border-top: 3px solid var(--cyan);
+  border-radius: var(--fg-radius);
+  background: var(--panel);
+}
+.how-card h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+.how-card p {
+  margin: 0;
+  color: var(--muted);
+}
+.guide-docs {
+  margin-top: 1.25rem;
+}

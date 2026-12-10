@@ -1,4 +1,13 @@
 // Copy for the /forge page ("The Forge"). All page text lives here.
+export interface GuideBlock {
+  lead?: string;
+  mac?: string[];
+  linux?: string[];
+  windows?: string[];
+  all?: string[];
+}
+export interface GuideStep { id: string; title: string; text: string; blocks: GuideBlock[] }
+
 export const forge = {
   title: 'The Forge',
   lead: 'Pick the skills, agents and rules your project needs, and get a ready-to-run APM setup for your coding agent. Everything is composed in your browser.',
@@ -157,11 +166,104 @@ export const forge = {
   },
   getStarted: {
     title: 'Get started',
-    intro: 'Install APM once, then add the setup you composed above to any repository.',
+    intro: 'Install APM once, then add the setup you composed above to any repository. Six short steps.',
+    osLabel: 'Operating system',
+    oses: [
+      { id: 'mac', label: 'macOS' },
+      { id: 'linux', label: 'Linux' },
+      { id: 'windows', label: 'Windows' },
+    ],
+    copy: 'Copy',
+    copied: 'Copied',
+    copyFallback: 'Press Ctrl+C / Cmd+C to copy',
+    copyLabel: 'Copy command',
+    docs: { label: 'APM documentation', href: 'https://microsoft.github.io/apm/' },
+    steps: [
+      {
+        id: 'prerequisites',
+        title: 'Check the prerequisites',
+        text: 'You need git. Python 3.11 or newer is only needed if you install APM with pip, and Node is only needed for MCP servers that start with npx.',
+        blocks: [],
+      },
+      {
+        id: 'install',
+        title: 'Install APM',
+        text: 'These are the official install commands for APM v0.40. Pick the one that fits your machine, then check it worked.',
+        blocks: [
+          { lead: 'With Homebrew', mac: ['brew install apm'] },
+          { lead: 'Without Homebrew', mac: ['curl -sSL https://aka.ms/apm-unix | sh'] },
+          { lead: 'Install script', linux: ['curl -sSL https://aka.ms/apm-unix | sh'] },
+          { lead: 'With winget', windows: ['winget install --id Microsoft.APM --exact --source winget'] },
+          { lead: 'Or with the PowerShell installer', windows: ['irm https://aka.ms/apm-windows | iex'] },
+          { lead: 'Or with Scoop', windows: ['scoop install apm'] },
+          { lead: 'Verify', all: ['apm --version'] },
+        ],
+      },
+      {
+        id: 'place',
+        title: 'Put the file in place',
+        text: 'With one repository, download apm.yml and save it in the repository root. With several, download <bundle-name>.zip and extract it in the folder that contains the repositories: it holds one <path>/apm.yml per repository plus .agentbundle.yaml, so every file lands where it belongs. Each repository tab also offers its own apm.yml for repositories that live elsewhere.',
+        blocks: [
+          { lead: 'Extract the zip', mac: ['unzip <bundle-name>.zip'], linux: ['unzip <bundle-name>.zip'], windows: ['Expand-Archive -Path <bundle-name>.zip -DestinationPath .'] },
+        ],
+      },
+      {
+        id: 'install-deps',
+        title: 'Preview, then install',
+        text: 'Run these inside each repository. The dry run shows what would be installed without changing anything. The real install writes apm.lock.yaml next to apm.yml: commit both files.',
+        blocks: [
+          { lead: 'Preview', all: ['apm install --dry-run'] },
+          { lead: 'Install', all: ['apm install'] },
+        ],
+      },
+      {
+        id: 'team',
+        title: 'Teammates and CI',
+        text: 'Anyone who clones the repository reproduces exactly what the lockfile recorded. In CI this is already the default whenever a lockfile exists.',
+        blocks: [{ all: ['apm install --frozen'] }],
+      },
+      {
+        id: 'update',
+        title: 'Updating',
+        text: 'When you want newer versions, re-resolve everything and review the lockfile diff before you commit it.',
+        blocks: [{ all: ['apm install --update'] }],
+      },
+    ] as GuideStep[],
+    exampleTitle: 'What apm.yml looks like',
+    example: `name: my-setup
+version: 1.0.0
+targets:
+  - claude
+  - copilot
+dependencies:
+  apm:
+    - your-org/your-package#v1.0.0
+  mcp:
+    - io.github.github/github-mcp-server
+`,
   },
   howItWorks: {
     title: 'How it works',
-    intro: 'The Forge turns your picks into plain files that your coding agent reads from the repository.',
+    intro: 'The Forge turns your picks into plain files that your coding agent reads from the repository. Nothing runs on this page and nothing is uploaded: it only writes text.',
+    cards: [
+      {
+        title: 'Bundle, apm.yml and lockfile',
+        text: 'A bundle is the Forge’s own sharing format: one or more repositories, each with its apm.yml. APM only ever reads apm.yml, which states what you want. apm.lock.yaml, written by apm install, records what was actually resolved, so a later install gives the same result.',
+      },
+      {
+        title: 'Targets',
+        text: 'A target is a coding agent, such as Claude, Copilot, Cursor or Codex. APM writes each package’s instructions, skills and agents in the layout that agent expects, so one apm.yml serves every target you list.',
+      },
+      {
+        title: 'MCP servers and trust',
+        text: 'MCP servers are programs your agent can start. Servers that a transitive package defines for itself are held back until you approve them with apm approve, or until you declare them in your own apm.yml. The review panel flags commands and secrets so you can read them first.',
+      },
+      {
+        title: 'CI',
+        text: 'Run apm install --frozen in CI. It fails if apm.yml and apm.lock.yaml disagree, so a pipeline never installs something nobody reviewed.',
+      },
+    ],
+    more: 'Everything else, including every apm.yml field, is in the',
   },
 };
 

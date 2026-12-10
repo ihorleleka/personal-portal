@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import '../styles/forge.css';
 import { forge } from '../data/forge';
 import { forgeMeta } from '../seo/meta';
+import Guide from '../components/forge/Guide.astro';
 import Composer from '../components/forge/Composer.svelte';
 ---
 <Base title={forgeMeta.title} description={forgeMeta.description} wide>
@@ -24,14 +25,6 @@ import Composer from '../components/forge/Composer.svelte';
       />
     </section>
 
-    <section id="get-started" class="forge-section forge-prose" aria-labelledby="get-started-title">
-      <h2 id="get-started-title">{forge.getStarted.title}</h2>
-      <p>{forge.getStarted.intro}</p>
-    </section>
-
-    <section id="how-it-works" class="forge-section forge-prose" aria-labelledby="how-it-works-title">
-      <h2 id="how-it-works-title">{forge.howItWorks.title}</h2>
-      <p>{forge.howItWorks.intro}</p>
-    </section>
+    <Guide />
   </div>
 </Base>

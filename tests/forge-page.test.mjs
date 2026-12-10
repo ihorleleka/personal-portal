@@ -74,3 +74,32 @@ test('forge JS budget', () => {
   }
   assert.ok(total <= 250 * 1024, `forge JS ${total} bytes gzip`);
 });
+
+test('forge guide has every command, an OS radio group, an example apm.yml and docs link', () => {
+  const doc = forgeHtml();
+  const text = doc.replace(/<[^>]+>/g, '');
+  for (const cmd of [
+    'brew install apm',
+    'curl -sSL https://aka.ms/apm-unix | sh',
+    'winget install --id Microsoft.APM --exact --source winget',
+    'irm https://aka.ms/apm-windows | iex',
+    'scoop install apm',
+    'apm --version',
+    'apm install --dry-run',
+    'apm install',
+    'apm install --frozen',
+    'apm install --update',
+    'unzip',
+    'Expand-Archive',
+    'apm approve',
+  ]) {
+    assert.ok(text.includes(cmd), `missing command: ${cmd}`);
+  }
+  const group = /<div[^>]*role="radiogroup"[^>]*data-os-switch[^>]*>([\s\S]*?)<\/div>/.exec(doc);
+  assert.ok(group, 'OS radio group missing');
+  const labels = [...group[1].matchAll(/<label[^>]*>([\s\S]*?)<\/label>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+  assert.deepEqual(labels, ['macOS', 'Linux', 'Windows']);
+  assert.match(doc, /<pre[^>]*>[\s\S]*?dependencies:[\s\S]*?<\/pre>/);
+  assert.match(doc, /<a[^>]*href="https:\/\/microsoft\.github\.io\/apm\/"[^>]*rel="noopener noreferrer"/);
+  assert.doesNotMatch(text, /agentcompose|coming soon/i);
+});
