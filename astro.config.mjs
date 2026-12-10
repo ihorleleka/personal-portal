@@ -1,8 +1,11 @@
 import { defineConfig } from 'astro/config';
+import svelte from '@astrojs/svelte';
 
 export default defineConfig({
   site: 'https://ihorleleka.dev',
   output: 'static',
+  // The Forge composer (/forge/ only) is a Svelte 5 island.
+  integrations: [svelte()],
   // No code blocks on the site; Shiki's inline styles would break the CSP.
   markdown: { syntaxHighlight: false },
   // The CSS is small; inlining it removes a render-blocking request. Astro's
