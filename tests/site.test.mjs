@@ -240,7 +240,7 @@ test('hero works without JS', () => {
   const hero = html.slice(start, end);
   assert.match(hero, /Ihor Leleka/);
   assert.ok(
-    hero.includes('I build agentic systems, distributed platforms and the engineering that keeps them reliable in production.'),
+    hero.includes('I build agentic systems and distributed platforms hands-on, and I stay with every one until it runs reliably in production.'),
     'tagline missing from static hero HTML',
   );
   assert.match(html, /&gt; booting ihor\.exe \.\.\. OK/, 'boot lines must be in static HTML');
@@ -262,6 +262,15 @@ test('generalist message', () => {
   assert.match(about, /every (layer|phase)/i);
   assert.match(about, /discovery/i);
   assert.match(about, /production/i);
+});
+
+test('player card shows the four working traits and the hands-on message', () => {
+  const about = section('about');
+  for (const t of ['Pragmatic', 'Hard-working', 'Curious', 'Fast-moving']) {
+    assert.match(about, new RegExp(`<dt[^>]*>${t}</dt>`), `trait ${t} missing`);
+  }
+  assert.match(about, /hands-off/i);
+  assert.match(readFileSync(join('dist', 'llms.txt'), 'utf8'), /## How I work\n\n- Pragmatic:/);
 });
 
 test('SDLC coverage is a skill, not a separate location', () => {

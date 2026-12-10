@@ -1,7 +1,7 @@
 ---
 import Location from './Location.astro';
 import Spot from './Spot.astro';
-import { profile, socials, skillGroups, projects, worldCopy as copy } from '../../data/site';
+import { profile, socials, skillGroups, projects, traits, worldCopy as copy } from '../../data/site';
 import { LAB_PAD, buildWorld } from '../../world/locations';
 import { Pix } from '../../world/pixel';
 import {
@@ -144,6 +144,15 @@ const pickMode = await inlineScript(
               <div class="stat">
                 <dt>{s.label}</dt>
                 <dd>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <h4 class="traits-title">{copy.about.traits}</h4>
+          <dl class="traits">
+            {traits.map((t) => (
+              <div class="trait">
+                <dt>{t.name}</dt>
+                <dd>{t.text}</dd>
               </div>
             ))}
           </dl>

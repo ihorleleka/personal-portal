@@ -2,7 +2,7 @@
 // drifts from the page. Keep the content rules (wiki: content-and-privacy):
 // no contact details, no employer or client names, public work only.
 import { forgeMeta } from '../data/forge';
-import { profile, projects, skillGroups, socials } from '../data/site';
+import { profile, projects, skillGroups, socials, traits } from '../data/site';
 
 export const SITE_URL = 'https://ihorleleka.dev/';
 
@@ -85,6 +85,10 @@ export function llmsTxt(): string {
     `${profile.role}. Based in ${profile.location}.`,
     '',
     ...profile.about.flatMap((p) => [p, '']),
+    '## How I work',
+    '',
+    ...traits.map((t) => `- ${t.name}: ${t.text}`),
+    '',
     '## Skills',
     '',
     ...skillGroups.map((g) => `- ${g.title}: ${g.items.join(', ')}`),
