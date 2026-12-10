@@ -1,7 +1,7 @@
 import { Document, Scalar, isMap, isScalar, isSeq, parseAllDocuments, parseDocument } from 'yaml';
 import type { Node, Pair, YAMLMap } from 'yaml';
 import { TRANSPORTS } from './types.ts';
-import type { Bundle, Edit, Issue, ManifestView, McpEntry, PackageEntry, Transport } from './types.ts';
+import type { Bundle, Edit, Issue, ManifestView, McpEntry, PackageEntry, RepoEntry, Transport } from './types.ts';
 
 /** Top-level apm.yml keys the form edits; everything else is YAML-only. */
 const FORM_KEYS = new Set(['name', 'version', 'description', 'targets', 'dependencies']);
@@ -170,7 +170,7 @@ const isPlain = (v: unknown) => v === null || ['string', 'number', 'boolean'].in
 export function applyEdit(doc: Document, edit: Edit): void {
   const { path } = edit;
   if (edit.op === 'delete') {
-    doc.deleteIn(path);
+    if (doc.getIn(path, true) !== undefined) doc.deleteIn(path); // missing path: no-op
     return;
   }
   ensureParents(doc, path);
@@ -201,6 +201,7 @@ export function newBundle(): Bundle {
  */
 export function assembleBundle(b: Bundle): string {
   const out = new Document({ schemaVersion: 1, name: b.name, repositories: [] });
+  const root = out.contents as YAMLMap;
   const seq = out.get('repositories', true);
   if (!isSeq(seq)) throw new Error('unreachable');
   for (const repo of b.repos) {
@@ -212,10 +213,21 @@ export function assembleBundle(b: Bundle): string {
     const trailing = [value.comment, repo.doc.comment].filter(Boolean).join('\n');
     if (trailing) value.comment = trailing;
     item.set(key, value);
+    for (const p of repo.extra ?? []) item.items.push(p.clone());
     seq.items.push(item);
   }
+  for (const p of b.extra ?? []) root.items.push(p.clone());
   return out.toString();
 }
+
+const keyName = (p: Pair) => (isScalar(p.key) ? p.key.value : p.key);
+const BUNDLE_KEYS = new Set<unknown>(['schemaVersion', 'name', 'repositories']);
+const REPO_KEYS = new Set<unknown>(['name', 'path', 'apm']);
+/** Clones of the pairs whose keys are not `known`, or undefined when there are none. */
+const extraPairs = (map: YAMLMap, known: Set<unknown>): Pair[] | undefined => {
+  const out = map.items.filter((p) => !known.has(keyName(p))).map((p) => p.clone());
+  return out.length ? out : undefined;
+};
 
 /** Splits a `.agentbundle.yaml` back into per-repo apm.yml documents. */
 export function splitBundle(text: string): { bundle?: Bundle; issues: Issue[] } {
@@ -224,9 +236,25 @@ export function splitBundle(text: string): { bundle?: Bundle; issues: Issue[] } 
   if (issues.length) return { issues };
   const root = src.contents;
   if (!isMap(root)) return { issues: [issue('bundle must be a mapping with "name" and "repositories"', root)] };
+  const version = root.get('schemaVersion', true);
+  if ((isScalar(version) ? (version.value as unknown) : undefined) !== 1) {
+    return { issues: [issue('unsupported bundle schemaVersion: expected schemaVersion: 1', version ?? root, ['schemaVersion'])] };
+  }
   const repos = root.get('repositories', true);
   if (!isSeq(repos)) return { issues: [issue('bundle needs a "repositories" list', repos ?? root, ['repositories'])] };
-  const bundle: Bundle = { name: str(root.get('name', true)) ?? '', repos: [] };
+
+  /** A string field: missing is '' (validateBundle reports it), any other type is an issue. */
+  const text_ = (map: YAMLMap, key: string, path: (string | number)[], repo?: number): string => {
+    const node = map.get(key, true);
+    if (node === undefined) return '';
+    if (isScalar(node) && typeof node.value === 'string') return node.value;
+    issues.push({ ...issue(`${key} must be a string`, node, path), ...(repo === undefined ? {} : { repo }) });
+    return '';
+  };
+
+  const bundle: Bundle = { name: text_(root, 'name', ['name']), repos: [] };
+  const extra = extraPairs(root, BUNDLE_KEYS);
+  if (extra) bundle.extra = extra;
   repos.items.forEach((item, i) => {
     if (!isMap(item)) { issues.push({ ...issue(`repositories[${i}] must be a mapping`, item), repo: i }); return; }
     const pair = item.items.find((p) => isScalar(p.key) && p.key.value === 'apm') as Pair<Scalar, Node> | undefined;
@@ -241,7 +269,12 @@ export function splitBundle(text: string): { bundle?: Bundle; issues: Issue[] } 
     draft.contents = contents;
     // re-parse so node ranges point into this repo's apm.yml text, not the bundle
     const doc = parseDocument(draft.toString());
-    bundle.repos.push({ name: str(item.get('name', true)) ?? '', path: str(item.get('path', true)) ?? '', doc });
+    const name = text_(item, 'name', ['repositories', i, 'name'], i);
+    const path = text_(item, 'path', ['repositories', i, 'path'], i);
+    const entry: RepoEntry = { name, path, doc };
+    const repoExtra = extraPairs(item, REPO_KEYS);
+    if (repoExtra) entry.extra = repoExtra;
+    bundle.repos.push(entry);
   });
   return issues.length ? { issues } : { bundle, issues };
 }

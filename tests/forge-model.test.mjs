@@ -88,8 +88,8 @@ const BASE = 'name: a\nversion: 1.0.0\n';
 
 test('validation rules', () => {
   assert.deepEqual(issuesFor(BASE + 'targets: [claude, codex]\n'), []);
-  assert.ok(hasIssue(issuesFor('version: 1.0.0\n'), /name/));
-  assert.ok(hasIssue(issuesFor('name: a\n'), /version/));
+  assert.ok(hasIssue(issuesFor('version: 1.0.0\n'), /name is required/));
+  assert.ok(hasIssue(issuesFor('name: a\n'), /version is required/));
   assert.ok(hasIssue(issuesFor('name: a\nversion: 1.0\n'), /semver/));
   assert.ok(hasIssue(issuesFor(BASE + 'targets: [claude, vscode2]\n'), /unknown target.*vscode2/));
   assert.ok(hasIssue(issuesFor(BASE + 'target: claude\ntargets: [claude]\n'), /target.*targets/));
@@ -171,10 +171,45 @@ test('bundle round-trip', () => {
   assert.equal(b.repos[0].doc.toString(), TOP);
 });
 
+test('bundle keeps unknown keys', () => {
+  const text = [
+    'schemaVersion: 1',
+    'name: kept',
+    'repositories:',
+    '  - name: api',
+    '    path: api',
+    '    apm:',
+    '      name: api',
+    '      version: 1.0.0',
+    '    x-r: owner # who runs it',
+    'x-foo: bar',
+    '',
+  ].join('\n');
+  const r = splitBundle(text);
+  assert.deepEqual(r.issues, []);
+  assert.equal(r.bundle.extra.length, 1);
+  assert.equal(r.bundle.repos[0].extra.length, 1);
+  const again = assembleBundle(r.bundle);
+  assert.equal(again, text);
+  assert.equal(assembleBundle(splitBundle(again).bundle), text);
+});
+
 test('splitBundle reports bad input', () => {
+  const ok = 'schemaVersion: 1\nname: x\n';
   assert.ok(splitBundle('- a').issues.length >= 1);
-  assert.ok(splitBundle('name: x\nrepositories: nope\n').issues.length >= 1);
-  assert.ok(splitBundle('name: x\nrepositories:\n  - name: a\n    path: .\n').issues.some((i) => /apm/.test(i.message)));
+  assert.ok(splitBundle(ok + 'repositories: nope\n').issues.length >= 1);
+  assert.ok(splitBundle(ok + 'repositories:\n  - name: a\n    path: .\n').issues.some((i) => /apm/.test(i.message)));
+  const repos = 'repositories:\n  - name: a\n    path: .\n    apm:\n      name: a\n      version: 1.0.0\n';
+  for (const head of ['name: x\n', 'schemaVersion: 2\nname: x\n', 'schemaVersion: "1"\nname: x\n']) {
+    const r = splitBundle(head + repos);
+    assert.equal(r.bundle, undefined, head);
+    assert.ok(hasIssue(r.issues, /unsupported bundle schemaVersion/), head);
+  }
+  assert.ok(splitBundle(ok + repos).bundle);
+  const numeric = splitBundle('schemaVersion: 1\nname: 42\n' + repos.replace('path: .', 'path: 7'));
+  assert.equal(numeric.bundle, undefined);
+  assert.ok(hasIssue(numeric.issues, /name must be a string/), JSON.stringify(numeric.issues));
+  assert.ok(numeric.issues.some((i) => i.repo === 0 && /path must be a string/.test(i.message)), JSON.stringify(numeric.issues));
 });
 
 test('duplicate repos', () => {
@@ -183,10 +218,45 @@ test('duplicate repos', () => {
   assert.ok(hasIssue(names, /duplicate repo name/), JSON.stringify(names));
   const paths = validateBundle({ name: 'b', repos: [repo('one', 'svc'), repo('two', 'svc')] });
   assert.ok(hasIssue(paths, /duplicate path/), JSON.stringify(paths));
+  const casedNames = validateBundle({ name: 'b', repos: [repo('Api', 'a'), repo('api', 'b')] });
+  assert.ok(hasIssue(casedNames, /duplicate repo name/), JSON.stringify(casedNames));
+  const casedPaths = validateBundle({ name: 'b', repos: [repo('one', 'Svc'), repo('two', 'svc')] });
+  assert.ok(hasIssue(casedPaths, /duplicate path/), JSON.stringify(casedPaths));
   const unsafe = validateBundle({ name: 'b', repos: [repo('one', '../x')] });
   assert.ok(unsafe.some((i) => i.repo === 0), JSON.stringify(unsafe));
   const perRepo = validateBundle({ name: 'b', repos: [repo('one', '.'), { name: 'two', path: 'two', doc: parsed('version: 1.0.0\n') }] });
-  assert.ok(perRepo.some((i) => i.repo === 1 && /name/.test(i.message)), JSON.stringify(perRepo));
+  assert.ok(perRepo.some((i) => i.repo === 1 && /name is required/.test(i.message)), JSON.stringify(perRepo));
+});
+
+test('lint ranges follow form edits', () => {
+  const doc = newManifest('alpha');
+  applyEdit(doc, { op: 'set', path: ['description'], value: 'a longer description that shifts offsets' });
+  applyEdit(doc, { op: 'set', path: ['version'], value: '1.0' });
+  applyEdit(doc, { op: 'set', path: ['targets'], value: ['claude', 'vscode2'] });
+  const text = doc.toString();
+  const issues = validateManifest(doc);
+  const version = issues.find((i) => /semver/.test(i.message));
+  assert.ok(version, JSON.stringify(issues));
+  assert.equal(text.slice(version.range[0], version.range[1]), '"1.0"');
+  const target = issues.find((i) => /unknown target/.test(i.message));
+  assert.equal(text.slice(target.range[0], target.range[1]), 'vscode2');
+  // none of these nodes starts at offset 0, so no [0, 0] fallback may appear
+  for (const i of issues) assert.ok(i.range[0] > 0 && i.range[1] > i.range[0], JSON.stringify(i));
+
+  // stale parse-time ranges: edit a parsed doc so later nodes move
+  const parsedDoc = parsed('name: a\nversion: 1.0.0\ntargets: [nope]\n');
+  applyEdit(parsedDoc, { op: 'set', path: ['name'], value: 'a-much-longer-name' });
+  const t2 = parsedDoc.toString();
+  const bad = validateManifest(parsedDoc).find((i) => /unknown target/.test(i.message));
+  assert.equal(t2.slice(bad.range[0], bad.range[1]), 'nope');
+});
+
+test('delete of a missing path is a no-op', () => {
+  const doc = parsed(TOP);
+  applyEdit(doc, { op: 'delete', path: ['dependencies', 'apm', 3] });
+  applyEdit(doc, { op: 'delete', path: ['nope'] });
+  applyEdit(doc, { op: 'delete', path: ['name', 'deeper'] });
+  assert.equal(doc.toString(), TOP);
 });
 
 test('paths', () => {
@@ -195,7 +265,7 @@ test('paths', () => {
 });
 
 test('schema conformance', () => {
-  const schema = JSON.parse(readFileSync('tests/fixtures/apm-manifest-v0.1.48.schema.json', 'utf8'));
+  const schema = JSON.parse(readFileSync(new URL('./fixtures/apm-manifest-v0.1.48.schema.json', import.meta.url), 'utf8'));
   const ajv = new Ajv2020({ allErrors: true });
   const check = ajv.compile(schema);
 

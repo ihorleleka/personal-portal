@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq } from 'yaml';
+import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import type { Document, Node, YAMLMap } from 'yaml';
 import { isSafeRepoPath } from './paths.ts';
 import { TARGETS, TRANSPORTS } from './types.ts';
@@ -118,10 +118,18 @@ function checkDeps(c: Collector, root: YAMLMap, key: 'dependencies' | 'devDepend
   }
 }
 
-/** Our rules for one apm.yml; every issue carries a `range` for lint markers. */
+/**
+ * Our rules for one apm.yml; every issue carries a `range` for lint markers.
+ * Validates a re-parse of `doc.toString()`, so ranges always index into the
+ * current text even after form edits (new nodes have no range, old ones go stale).
+ */
 export function validateManifest(doc: Document): Issue[] {
   const c = new Collector();
-  const root = doc.contents;
+  const current = parseDocument(doc.toString());
+  for (const e of current.errors) {
+    c.issues.push({ message: `YAML parse error: ${e.message.split('\n')[0]}`, range: [e.pos[0], e.pos[1]] });
+  }
+  const root = current.contents;
   if (!isMap(root)) {
     c.add('apm.yml must be a mapping of keys such as "name:" and "version:"', root, []);
     return c.issues;
@@ -156,16 +164,19 @@ export function validateBundle(b: Bundle): Issue[] {
   if (b.repos.length === 0) issues.push({ message: 'bundle needs at least one repository' });
   const names = new Map<string, number>();
   const paths = new Map<string, number>();
+  // case-insensitive: Svc and svc are the same folder on Windows and macOS
   b.repos.forEach((repo, i) => {
+    const name = repo.name.toLowerCase();
     if (!repo.name.trim()) issues.push({ repo: i, message: 'repository name is required' });
-    else if (names.has(repo.name)) issues.push({ repo: i, message: `duplicate repo name '${repo.name}' (also repository ${names.get(repo.name)! + 1})` });
-    else names.set(repo.name, i);
+    else if (names.has(name)) issues.push({ repo: i, message: `duplicate repo name '${repo.name}' (also repository ${names.get(name)! + 1})` });
+    else names.set(name, i);
 
+    const path = repo.path.toLowerCase();
     if (!isSafeRepoPath(repo.path)) {
       issues.push({ repo: i, message: `path '${repo.path}' must be . or a relative child path like apps/web (no .., no leading / or ./, / separators)` });
-    } else if (paths.has(repo.path)) {
-      issues.push({ repo: i, message: `duplicate path '${repo.path}' (also repository ${paths.get(repo.path)! + 1})` });
-    } else paths.set(repo.path, i);
+    } else if (paths.has(path)) {
+      issues.push({ repo: i, message: `duplicate path '${repo.path}' (also repository ${paths.get(path)! + 1})` });
+    } else paths.set(path, i);
 
     for (const issue of validateManifest(repo.doc)) issues.push({ ...issue, repo: i });
   });

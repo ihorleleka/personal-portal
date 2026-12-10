@@ -1,4 +1,4 @@
-import type { Document } from 'yaml';
+import type { Document, Pair } from 'yaml';
 
 /** Target values from the APM manifest schema 0.1.48 (`pi` and the singular `target` are not offered). */
 export const TARGETS = ['claude', 'codex', 'cursor', 'copilot', 'opencode', 'gemini', 'windsurf', 'kiro', 'antigravity', 'hermes', 'grok-build', 'grok-bot', 'agent-skills'] as const;
@@ -29,8 +29,10 @@ export interface ManifestView {
   extraKeys: string[];
 }
 
-export interface RepoEntry { name: string; path: string; doc: Document }
-export interface Bundle { name: string; repos: RepoEntry[] }
+/** `extra`: unknown keys of the repositories[] item, re-emitted after name/path/apm. */
+export interface RepoEntry { name: string; path: string; doc: Document; extra?: Pair[] }
+/** `extra`: unknown bundle-level keys, re-emitted after schemaVersion/name/repositories. */
+export interface Bundle { name: string; repos: RepoEntry[]; extra?: Pair[] }
 
 export interface Issue {
   /** Repository index within the bundle, for per-repo issues. */
