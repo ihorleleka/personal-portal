@@ -241,6 +241,28 @@ html:not(.world-on) .detail {
   color: var(--text);
 }
 
+/* Teleport pad to the Forge: a plain link under the Lab scene here, placed
+   over the pad in world mode (below). */
+.pad-link {
+  justify-self: start;
+  display: inline-block;
+  padding: 0.75rem 1rem;
+  border: var(--border-thin) solid currentColor;
+  background: var(--ink, #0b0814);
+  box-shadow: var(--shadow-small);
+  color: var(--cyan);
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.pad-link:hover {
+  background: var(--panel);
+  color: var(--green);
+}
+
 /* ------------------------------------------------------- ambient animation */
 
 /* Off-screen locations (set by the world script) stop animating: paused
@@ -331,6 +353,17 @@ html:not(.world-on) .detail {
 
 .scr {
   animation: twinkle 0.9s steps(2, end) infinite;
+}
+
+/* the teleport pad hums */
+@keyframes hum {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.pad .pad-glow {
+  animation: hum 2.4s steps(3, end) infinite;
 }
 
 /* two-frame loop: the unicorn's hooves */
@@ -507,7 +540,8 @@ html.world-on .pc-only {
 /* Overlays placed in logical coordinates of their location */
 html.world-on .loc-title,
 html.world-on .spot,
-html.world-on .neon-link {
+html.world-on .neon-link,
+html.world-on .pad-link {
   position: absolute;
   left: calc(var(--bx) / var(--w) * 100%);
   top: calc(var(--by) / 180 * 100%);
@@ -529,6 +563,7 @@ html.world-on .loc-items {
    their DOM parent), must opt back in. */
 html.world-on .spot,
 html.world-on .neon-link,
+html.world-on .pad-link,
 html.world-on .loc-title,
 html.world-on .detail {
   pointer-events: auto;
@@ -720,6 +755,84 @@ html.world-on .neon-link:hover,
 html.world-on .neon-link:focus-visible {
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
+}
+
+/* Teleport pad: the label floats above the pad, the beam rises from it */
+html.world-on .pad-link {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--cyan);
+}
+
+html.world-on .pad-label {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(var(--u) * 1);
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.5);
+  background: rgba(11, 8, 20, 0.86);
+  border: var(--border-thin) solid currentColor;
+  box-shadow: 0 0 12px rgba(34, 225, 255, 0.35);
+  font-size: clamp(0.6rem, calc(var(--u) * 2.2), 0.75rem);
+  line-height: 1.45;
+  text-align: center;
+}
+
+html.world-on .pad-link:hover,
+html.world-on .pad-link:focus-visible {
+  background: none;
+  color: var(--green);
+}
+
+html.world-on .pad-link:hover .pad-label,
+html.world-on .pad-link:focus-visible .pad-label {
+  background: rgba(22, 15, 38, 0.95);
+  box-shadow: 0 0 14px rgba(57, 255, 136, 0.45);
+}
+
+html.world-on .pad-link:focus-visible {
+  outline: none;
+}
+
+html.world-on .pad-link:focus-visible .pad-label {
+  outline: var(--border-thin) solid var(--green);
+  outline-offset: 3px;
+}
+
+/* the beam: a column of light over the emitter, shown only while beaming */
+html.world-on .pad-link::before {
+  content: '';
+  position: absolute;
+  /* over the emitter disc (LAB_PAD: 46 x 38, disc top 9 above the floor) */
+  inset: 0 15% calc(9 / 38 * 100%);
+  background: linear-gradient(to top, rgba(191, 246, 255, 0.95), rgba(34, 225, 255, 0.55) 60%, rgba(34, 225, 255, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes beam {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(0.05);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.world-on:not(.motion-off) .pad-link.beaming::before {
+    animation: beam 450ms steps(6, end) forwards;
+  }
 }
 
 /* Detail popovers: a 16-bit RPG dialog box at the bottom of the screen */

@@ -27,6 +27,36 @@ export interface LocationDef {
 
 const LAB_W = 360;
 export const LAB_WINDOW: Box = { x: 156, y: 26, w: 160, h: 86 };
+/**
+ * The teleport pad to the Forge: on the floor right of the desk, in front of
+ * the exit door. The box spans the pad and its beam; the link sits over it.
+ */
+export const LAB_PAD: Box = { x: 306, y: 112, w: 46, h: GROUND - 112 };
+
+/** Pad art on its own layer, so the door and floor never paint over it. */
+function teleportPad(): string {
+  const r = rng(29);
+  const { x, y, w } = LAB_PAD;
+  const p = new Pix();
+  // faint beam column above the emitter
+  const beam = p.layer();
+  beam.rect(x + 7, y + 2, w - 14, 139 - y - 2, 'rgba(34,225,255,0.06)');
+  beam.rect(x + 13, y + 2, w - 26, 139 - y - 2, 'rgba(34,225,255,0.08)', 'pad-glow');
+  for (let i = 0; i < 9; i++) {
+    beam.px(int(r, x + 9, x + w - 10), int(r, y + 4, 136), pick(r, [C.cyan, C.lilac, '#bff6ff']), i % 2 ? 'tw-a' : 'tw-b');
+  }
+  // plinth, shadow and emitter disc
+  const base = p.layer();
+  base.rect(x + 2, GROUND, w - 4, 1, '#060912');
+  base.rect(x, 145, w, 5, C.steelDark).rect(x, 145, w, 1, '#4a5a86');
+  base.rect(x + 4, 141, w - 8, 4, C.steel).rect(x + 4, 141, w - 8, 1, '#5a6a96');
+  // glowing ring and rim lights
+  const glow = p.layer();
+  glow.rect(x + 5, 139, w - 10, 2, 'rgba(34,225,255,0.3)', 'pad-glow');
+  glow.rect(x + 7, 142, w - 14, 2, C.cyan, 'pad-glow');
+  for (let i = 0; i < 7; i++) glow.px(x + 3 + i * 7, 147, i % 2 ? C.magenta : C.cyan, i % 2 ? 'bl-a' : 'bl-b');
+  return `<g class="pad">${p.toSvg()}</g>`;
+}
 
 function lab(): Omit<LocationDef, 'id' | 'x'> {
   const r = rng(23);
@@ -105,7 +135,7 @@ function lab(): Omit<LocationDef, 'id' | 'x'> {
   player(party, 186);
   return {
     w: LAB_W,
-    svg: `${p.toSvg()}<g class="pc-only">${pc.toSvg()}</g>`,
+    svg: `${p.toSvg()}${teleportPad()}<g class="pc-only">${pc.toSvg()}</g>`,
     title: { x: 8, y: 26, w: 150, h: 110 },
     spots: [],
   };

@@ -24,6 +24,32 @@
   color: var(--green);
   margin: 0 0 1rem;
 }
+/* Pixel header art (forgeHeaderSvg): anvil, sparks, skyline */
+.forge-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 384 / 64;
+  margin: 0 0 1rem;
+  border: var(--border-thin) solid var(--panel-edge);
+  box-shadow: var(--shadow-small);
+  image-rendering: pixelated;
+}
+
+@keyframes spark {
+  50% {
+    opacity: 0;
+  }
+}
+
+.forge-art .spark-a {
+  animation: spark 0.9s steps(1, end) infinite;
+}
+
+.forge-art .spark-b {
+  animation: spark 1.3s steps(1, end) 0.4s infinite;
+}
+
 .forge-lead {
   max-width: 40rem;
   color: var(--muted);

@@ -595,6 +595,59 @@ test('off-screen locations stop animating', () => {
   assert.match(allCss(), /\.loc\.offscreen \*[^{]*\{[^}]*animation-play-state:\s*paused/);
 });
 
+// --- Teleport pad (the way to the Forge) ---
+
+test('the Lab has a teleport pad link to the Forge', () => {
+  const hero = section('hero');
+  const links = [...hero.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter(([, attrs]) => /\shref="\/forge\/"/.test(attrs));
+  assert.equal(links.length, 1, 'expected one /forge/ link inside #hero');
+  const [, attrs, body] = links[0];
+  const label = /aria-label="([^"]*)"/.exec(attrs)?.[1] ?? body.replace(/<[^>]+>/g, '');
+  assert.match(label, /Forge/, 'pad link must name the Forge');
+  assert.match(body.replace(/<[^>]+>/g, ''), /Forge/, 'pad label must be visible text');
+  assert.match(attrs, /\sstyle="--bx:\d+;--by:\d+;--bw:\d+;--bh:\d+"/, 'pad link is placed over the pad in world mode');
+  assert.doesNotMatch(attrs, /target="_blank"/);
+});
+
+test('teleport pad art is its own layer, hidden from assistive tech', () => {
+  const scene = /<div class="loc-scene" aria-hidden="true">([\s\S]*?)<\/div>/.exec(section('hero'));
+  assert.ok(scene, 'Lab scene missing or not aria-hidden');
+  assert.match(scene[1], /<g class="pad"[^>]*>\s*<path/, 'pad art must sit on its own <g class="pad"> layer');
+});
+
+test('teleport beam runs only with motion allowed', () => {
+  const css = allCss();
+  const motion = allMediaBodies(css, 'prefers-reduced-motion:\\s*no-preference');
+  const beam = rules(motion).filter((r) => r.selectors.some((s) => s.includes('.beaming')) && /animation\s*:/.test(r.body));
+  assert.ok(beam.length > 0, 'beam animation must sit inside @media (prefers-reduced-motion: no-preference)');
+  for (const r of beam) for (const s of r.selectors) assert.match(s, /:not\(\.motion-off\)/,`beam must stop under .motion-off: ${s}`);
+  for (const r of rules(stripMedia(css))) {
+    if (r.selectors.some((s) => s.includes('.beaming'))) assert.doesNotMatch(r.body, /animation\s*:/, 'beam animation outside the motion media block');
+  }
+});
+
+test('teleport script skips the beam under reduced or paused motion', () => {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map(([, attrs, body]) => {
+    const src = /\ssrc="([^"]+)"/.exec(attrs);
+    return src ? readFileSync(join('dist', src[1]), 'utf8') : body;
+  });
+  const world = scripts.find((s) => s.includes('beaming'));
+  assert.ok(world, 'world script must toggle .beaming');
+  assert.match(world, /motion-off/);
+  assert.match(world, /prefers-reduced-motion/);
+});
+
+test('forge header art is decorative pixel art', () => {
+  const forgeDoc = readFileSync('dist/forge/index.html', 'utf8');
+  const header = /<header class="forge-header"[\s\S]*?<\/header>/.exec(forgeDoc)?.[0] ?? '';
+  const art = /<svg\b[^>]*class="forge-art"[^>]*>[\s\S]*?<\/svg>/.exec(header)?.[0];
+  assert.ok(art, 'forge header art missing');
+  assert.match(art, /aria-hidden="true"/);
+  assert.match(art, /shape-rendering="crispEdges"/);
+  assert.ok((art.match(/<path /g) ?? []).length >= 8, 'expected a drawn scene');
+  assert.ok(art.length < 30 * 1024, `header art is ${art.length} bytes`);
+});
+
 test('each rabbit has its own idle poses', () => {
   const css = allCss();
   for (const who of ['charlie', 'flo']) {

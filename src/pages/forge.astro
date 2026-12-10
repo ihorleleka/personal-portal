@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import '../styles/forge.css';
 import { forge } from '../data/forge';
 import { forgeMeta } from '../seo/meta';
+import { forgeHeaderSvg } from '../world/forge-art';
 import Guide from '../components/forge/Guide.astro';
 import Composer from '../components/forge/Composer.svelte';
 ---
@@ -11,6 +12,7 @@ import Composer from '../components/forge/Composer.svelte';
     <header class="forge-header">
       <a class="btn forge-back" href="/#hero">{forge.teleportBack}</a>
       <h1 class="forge-title">{forge.title}</h1>
+      <Fragment set:html={forgeHeaderSvg()} />
       <p class="forge-lead">{forge.lead}</p>
     </header>
 

@@ -135,6 +135,8 @@ export const projects: { name: string; blurb: string; repo: string; nuget?: stri
  */
 export const worldCopy = {
   bootLine: 'booting ihor.exe ... OK',
+  /** Label of the teleport pad in the Lab (a link to /forge/). */
+  teleport: 'Teleport to the Forge',
   about: {
     title: 'About',
     headline: 'Generalist by choice. Every layer, every phase.',

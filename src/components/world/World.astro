@@ -2,7 +2,7 @@
 import Location from './Location.astro';
 import Spot from './Spot.astro';
 import { profile, socials, skillGroups, projects, worldCopy as copy } from '../../data/site';
-import { buildWorld } from '../../world/locations';
+import { LAB_PAD, buildWorld } from '../../world/locations';
 import { Pix } from '../../world/pixel';
 import {
   FAR,
@@ -125,6 +125,12 @@ const pickMode = await inlineScript(
           </div>
           <p class="hint" aria-hidden="true">Scroll or press <Fragment set:html={keyLeft} /> <Fragment set:html={keyRight} /> to explore <Fragment set:html={play} /></p>
         </div>
+        <a
+          class="pad-link"
+          href="/forge/"
+          data-teleport
+          style={`--bx:${LAB_PAD.x};--by:${LAB_PAD.y};--bw:${LAB_PAD.w};--bh:${LAB_PAD.h}`}
+        ><span class="pad-label">{copy.teleport}</span></a>
       </Location>
 
       <Location loc={L.about!} labelledby="about-title">

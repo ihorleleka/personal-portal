@@ -21,6 +21,7 @@ export function initWorld(): void {
 
   typeBootLine();
   pauseOffscreen(track);
+  initTeleport(track);
 
   const party = createParty(sprite);
   const camera = createCamera(world, track, party);
@@ -69,6 +70,31 @@ export function initWorld(): void {
   if (window.location.hash) camera.goTo(window.location.hash.slice(1), false);
   // fonts change the header height
   document.fonts?.ready.then(() => camera.on && camera.layout());
+}
+
+const BEAM_MS = 450;
+
+/**
+ * The Lab's teleport pad is a plain link to /forge/. In world mode a click
+ * (or Enter) first plays the beam (.beaming, CSS only), then follows it.
+ * Reduced or paused motion, postcard mode and modified clicks (new tab or
+ * window) keep the link's native behaviour.
+ */
+function initTeleport(track: HTMLElement): void {
+  const link = track.querySelector<HTMLAnchorElement>('[data-teleport]');
+  if (!link) return;
+  const root = document.documentElement;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  link.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!root.classList.contains('world-on') || root.classList.contains('motion-off') || reduce.matches) return;
+    e.preventDefault();
+    if (link.classList.contains('beaming')) return;
+    link.classList.add('beaming');
+    window.setTimeout(() => window.location.assign(link.href), BEAM_MS);
+  });
+  // Coming back from the Forge through the back/forward cache: pad at rest.
+  window.addEventListener('pageshow', () => link.classList.remove('beaming'));
 }
 
 /**
