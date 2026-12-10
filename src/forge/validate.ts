@@ -7,6 +7,8 @@ import { depShapes, rangeOf } from './yaml-io.ts';
 
 type Path = (string | number)[];
 
+const BUNDLE_FILE = '.agentbundle.yaml';
+
 /** Semver 2.0.0, as in the APM manifest schema 0.1.48. */
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 const HTTP_TRANSPORTS = ['http', 'sse', 'streamable-http'];
@@ -179,6 +181,20 @@ export function validateBundle(b: Bundle): Issue[] {
     } else paths.set(path, i);
 
     for (const issue of validateManifest(repo.doc)) issues.push({ ...issue, repo: i });
+  });
+  // The zip writes `.agentbundle.yaml` and each repo's `<path>/apm.yml`: a repo
+  // folder must not be (or sit inside) one of those files.
+  const written = [
+    { file: BUNDLE_FILE, owner: -1 },
+    ...b.repos.map((r, j) => ({ file: (r.path === '.' ? 'apm.yml' : `${r.path}/apm.yml`).toLowerCase(), owner: j })),
+  ];
+  b.repos.forEach((repo, i) => {
+    if (repo.path === '.' || !isSafeRepoPath(repo.path)) return;
+    const path = repo.path.toLowerCase();
+    const hit = written.find((w) => w.owner !== i && (path === w.file || path.startsWith(`${w.file}/`)));
+    if (!hit) return;
+    const what = hit.owner < 0 ? `the bundle file ${BUNDLE_FILE}` : `${hit.file} of repository ${hit.owner + 1}`;
+    issues.push({ repo: i, message: `path '${repo.path}' collides with ${what} in the .zip: pick another folder` });
   });
   return issues;
 }

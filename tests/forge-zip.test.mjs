@@ -71,7 +71,7 @@ test('output is deterministic', () => {
 
 test('unsafe paths are rejected', () => {
   assert.throws(() => createZip([{ path: '../x', data: new Uint8Array(1) }]), /unsafe path/);
-  for (const p of ['', '/a', 'a/', 'a\b', './a', 'a/../b', 'C:/a', '.', '..', 'a/..']) {
+  for (const p of ['', '/a', 'a/', 'a\\b', 'a/b\\c', './a', 'a/../b', 'C:/a', '.', '..', 'a/..']) {
     assert.equal(isSafeZipPath(p), false, p);
   }
   for (const p of ['a', 'a/b.yml', '.agentbundle.yaml', 'apps/web/apm.yml']) {
@@ -86,4 +86,11 @@ test('bundleFiles names', () => {
   assert.deepEqual(files.map((f) => f.path), ['apm.yml', 'apps/web/apm.yml', '.agentbundle.yaml']);
   assert.equal(dec.decode(files[2].data), 'name: x\n');
   assert.equal(dec.decode(files[1].data), b.repos[1].doc.toString());
+});
+
+test('duplicate entry names are rejected, case-insensitively', () => {
+  const one = new Uint8Array(1);
+  assert.throws(() => createZip([{ path: 'a/apm.yml', data: one }, { path: 'a/apm.yml', data: one }]), /duplicate/);
+  assert.throws(() => createZip([{ path: 'A/apm.yml', data: one }, { path: 'a/APM.yml', data: one }]), /duplicate/);
+  assert.doesNotThrow(() => createZip([{ path: 'a/apm.yml', data: one }, { path: 'b/apm.yml', data: one }]));
 });

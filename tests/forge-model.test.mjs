@@ -212,6 +212,20 @@ test('splitBundle reports bad input', () => {
   assert.ok(numeric.issues.some((i) => i.repo === 0 && /path must be a string/.test(i.message)), JSON.stringify(numeric.issues));
 });
 
+test('repo paths cannot collide with files the zip writes', () => {
+  const repo = (name, path) => ({ name, path, doc: newManifest(name) });
+  const collides = (repos) => validateBundle({ name: 'b', repos }).filter((i) => /collides/.test(i.message));
+  assert.equal(collides([repo('a', '.agentbundle.yaml')]).length, 1);
+  assert.equal(collides([repo('a', '.AgentBundle.yaml')]).length, 1);
+  assert.equal(collides([repo('a', '.agentbundle.yaml/x')]).length, 1);
+  const root = collides([repo('root', '.'), repo('b', 'apm.yml')]);
+  assert.deepEqual(root.map((i) => i.repo), [1], JSON.stringify(root));
+  assert.equal(collides([repo('root', '.'), repo('b', 'APM.yml/deep')]).length, 1);
+  assert.equal(collides([repo('w', 'web'), repo('b', 'web/apm.yml')]).length, 1);
+  // without a repo at '.', apm.yml is a fine folder name; siblings never collide
+  assert.deepEqual(collides([repo('b', 'apm.yml'), repo('w', 'web'), repo('x', 'web/x')]), []);
+});
+
 test('duplicate repos', () => {
   const repo = (name, path) => ({ name, path, doc: newManifest(name) });
   const names = validateBundle({ name: 'b', repos: [repo('api', 'a'), repo('api', 'b')] });

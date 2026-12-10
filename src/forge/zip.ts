@@ -27,7 +27,7 @@ export function isSafeZipPath(p: string): boolean {
   const i = p.lastIndexOf('/');
   const dir = i < 0 ? '' : p.slice(0, i);
   const file = p.slice(i + 1);
-  if (file === '' || file === '.' || file === '..' || /[\:/\u0000-\u001f\u007f]/.test(file)) return false;
+  if (file === '' || file === '.' || file === '..' || /[\\:/\u0000-\u001f\u007f]/.test(file)) return false;
   if (i < 0) return true;
   return dir !== '.' && isSafeRepoPath(dir);
 }
@@ -39,8 +39,13 @@ const UTF8_FLAG = 0x0800;
 
 /** Builds a store-only (uncompressed) zip archive. */
 export function createZip(files: ZipFile[]): Uint8Array {
+  // case-insensitive: A/apm.yml and a/apm.yml are one file on Windows and macOS
+  const seen = new Set<string>();
   const entries = files.map((f) => {
     if (!isSafeZipPath(f.path)) throw new Error(`unsafe path: ${f.path}`);
+    const key = f.path.toLowerCase();
+    if (seen.has(key)) throw new Error(`duplicate path: ${f.path}`);
+    seen.add(key);
     return { name: encoder.encode(f.path), data: f.data, crc: crc32(f.data), offset: 0 };
   });
   let total = 22;
