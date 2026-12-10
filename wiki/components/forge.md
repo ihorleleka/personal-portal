@@ -35,15 +35,26 @@ stay authoritative and APM does the installing. Fully static, no network.
 - Share link: `/forge/#b=1.<base64url(deflate-raw(bundle yaml))>`. An unknown
   version is an error, never a guess. Warn above 8,000 characters
   (`LINK_WARN_CHARS`). After a link is opened or shared, `#b=` is cleared with
-  `history.replaceState` so reloads keep the edited draft.
+  `history.replaceState` so reloads keep the edited draft. Decoding stops once
+  the inflated text passes 1 MB (`LINK_MAX_BYTES`) and reports "too large".
 - Repository paths: relative child paths only (`.` or `seg/seg`); no absolute,
-  no `..`, no empty segment, no backslash.
+  no `..`, no empty segment, no backslash. A repo path must not equal or pass
+  through a file the zip writes (`.agentbundle.yaml`, another repo's
+  `apm.yml`), compared case-insensitively; the zip rejects duplicate entries.
 - Errors disable the `apm.yml` and zip downloads, never the share link or the
   `.agentbundle.yaml` download (a sharing artifact, not an install file). Review
   flags only warn.
-- Review flags (runs a command, possible secret, insecure source, unpinned) are
-  computed from the raw YAML, not the form view, so no shape can hide a command
-  or secret. Content from a link is untrusted and rendered as text only.
+- Downloaded bundle file is named `<bundle-name>.agentbundle.yaml` (browsers
+  may rename leading-dot files); inside the zip it stays `.agentbundle.yaml`.
+- Clipboard writes fall back to selecting the text with a "press Ctrl/Cmd+C"
+  message when the Clipboard API fails.
+- Review flags (unreadable, runs a command, possible secret, insecure source,
+  unpinned) are computed from the raw YAML of both `dependencies` and
+  `devDependencies` with aliases resolved (`toJS({ maxAliasCount: 100 })`), not
+  the form view, so no entry shape, block or anchor can hide a command or
+  secret. A manifest that cannot be resolved (alias bomb) gets an "unreadable"
+  flag. URLs with credentials in them count as possible secrets. Content from a
+  link is untrusted and rendered as text only.
 - CSP: CodeMirror mounts inside a shadow root (adoptedStyleSheets, because
   `<style>` is blocked) and its lint theme sets `backgroundImage: none` (the
   default uses `data:` images, blocked by `img-src 'self'`). No CSP directive
@@ -52,8 +63,7 @@ stay authoritative and APM does the installing. Fully static, no network.
   home page) stays at or under 250 KB gzip; CodeMirror loads lazily. The home
   page budget is unchanged.
 - The APM manifest JSON schema 0.1.48 is vendored in `tests/fixtures`; targets
-  and shapes follow it. A generated two-repo bundle passed `apm install
-  --dry-run` with APM 0.39.4.
+  and shapes follow it.
 - URL form is `/forge/` everywhere (canonical of the directory build). The Lab
   teleport pad links there and must stay inside the camera-0 view.
 
@@ -65,6 +75,8 @@ stay authoritative and APM does the installing. Fully static, no network.
 - `src/scripts/forge/editor.ts`
 - `tests/forge-page.test.mjs`
 - `docs/superpowers/specs/2026-12-10-forge-design.md`
+- A generated two-repo bundle passed `apm install --dry-run` with APM 0.39.4
+  (2026-12-10).
 
 ## Retrieval hints
 
