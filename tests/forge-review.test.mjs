@@ -91,3 +91,28 @@ test('http url flagged regardless of registry', () => {
   assert.ok(mcpKinds('{name: s, registry: true, url: "http://x.example"}').includes('insecure-source'));
   assert.ok(mcpKinds('{name: s, url: "http://x.example"}').includes('insecure-source'));
 });
+
+test('reviewItems lists packages with refs and MCP servers by name, per repo', async () => {
+  const { reviewItems } = await import('../src/forge/review.ts');
+  const b = bundleOf(
+    `${base}dependencies:\n  apm:\n    - acme/agents#v2.1.0\n    - acme/rules\n    - git: https://example.com/x.git\n      ref: main\n    - git: acme/y\n    - path: ./local/rules\n    - id: some/id\n      version: 1.0.0\n  mcp:\n    - io.github/fs\n    - name: files\n      registry: false\n      transport: stdio\n      command: npx\n    - [odd]\n`,
+    base,
+  );
+  assert.deepEqual(reviewItems(b), [
+    {
+      name: 'r0',
+      path: 'r0',
+      packages: [
+        { kind: 'short', spec: 'acme/agents#v2.1.0' },
+        { kind: 'short', spec: 'acme/rules' },
+        { kind: 'git', git: 'https://example.com/x.git', ref: 'main' },
+        { kind: 'git', git: 'acme/y' },
+        { kind: 'local', path: './local/rules' },
+        { kind: 'other' },
+      ],
+      mcp: ['io.github/fs', 'files', ''],
+    },
+    { name: 'r1', path: 'r1', packages: [], mcp: [] },
+  ]);
+  assert.deepEqual(reviewBundle(b).items, reviewItems(b));
+});

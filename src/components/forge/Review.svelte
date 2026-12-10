@@ -3,7 +3,7 @@
   // flags grouped by kind. It is the security surface for people opening
   // someone else's link, so flags come first and say plainly what they mean.
   // Flag labels quote bundle content: rendered as text only.
-  import type { FlagKind, Review } from '../../forge/review.ts';
+  import type { FlagKind, PackageItem, Review } from '../../forge/review.ts';
   import type { FlagsCopy, ReviewCopy } from '../../data/forge.ts';
   import { plural } from '../../scripts/forge/actions.ts';
 
@@ -26,6 +26,12 @@
     KINDS.map((kind) => ({ kind, items: review.flags.filter((f) => f.kind === kind) })).filter((g) => g.items.length),
   );
   const repoLabel = (i: number) => copy.inRepo.replace('{repo}', repoNames[i] || String(i + 1));
+  /** Shorthand as written; git as `git@ref` or `git (no ref)`; local paths marked as such. */
+  const packageText = (p: PackageItem): string =>
+    p.kind === 'short' ? p.spec
+    : p.kind === 'git' ? (p.ref ? `${p.git}@${p.ref}` : `${p.git} (${copy.noRef})`)
+    : p.kind === 'local' ? copy.local.replace('{path}', p.path)
+    : copy.otherPackage;
 </script>
 
 <section class="review" {id} role="region" aria-labelledby="{id}-title" tabindex="-1">
@@ -71,4 +77,29 @@
   {:else}
     <p class="review-clear">{copy.noFlags}</p>
   {/if}
+
+  <!-- after the flags: risks first, then the full inventory -->
+  <h3 class="review-sub review-sub--plain">{copy.insideTitle}</h3>
+  <ul class="inventory">
+    {#each review.items as r, i (i)}
+      <li class="inventory-repo">
+        <p class="inventory-name">
+          <strong>{r.name || String(i + 1)}</strong>
+          <code>{r.path}</code>
+        </p>
+        <p class="inventory-line">
+          <span class="review-key">{copy.packagesLabel}</span>
+          {#if r.packages.length}
+            <span class="inventory-list">{r.packages.map(packageText).join(', ')}</span>
+          {:else}{copy.none}{/if}
+        </p>
+        <p class="inventory-line">
+          <span class="review-key">{copy.mcpLabel}</span>
+          {#if r.mcp.length}
+            <span class="inventory-list">{r.mcp.map((m) => m || copy.unnamedMcp).join(', ')}</span>
+          {:else}{copy.none}{/if}
+        </p>
+      </li>
+    {/each}
+  </ul>
 </section>

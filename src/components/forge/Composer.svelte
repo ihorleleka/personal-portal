@@ -96,6 +96,7 @@
   }
 
   function onEditorText(t: string) {
+    edited();
     editorText = t;
     clearTimeout(textTimer);
     textTimer = setTimeout(() => {
@@ -116,14 +117,14 @@
 
   // Every store change from the form first applies text still in the editor's
   // debounce, so a form edit never races (and loses) typed YAML.
-  const edit = (e: Edit) => { flushText(); store.edit(e); };
+  const edit = (e: Edit) => { edited(); flushText(); store.edit(e); };
   const ok = () => !store.get().textIssues.length;
   const tabs = {
     select: (i: number) => { flushText(); if (ok()) store.select(i); },
-    add: () => { flushText(); if (ok()) store.addRepo(); },
-    remove: (i: number) => { flushText(); if (ok()) store.removeRepo(i); },
-    rename: (i: number, name: string, path: string) => { flushText(); store.renameRepo(i, name, path); },
-    bundleName: (name: string) => { flushText(); store.setBundle({ ...store.get().bundle, name }, 'form'); },
+    add: () => { edited(); flushText(); if (ok()) store.addRepo(); },
+    remove: (i: number) => { edited(); flushText(); if (ok()) store.removeRepo(i); },
+    rename: (i: number, name: string, path: string) => { edited(); flushText(); store.renameRepo(i, name, path); },
+    bundleName: (name: string) => { edited(); flushText(); store.setBundle({ ...store.get().bundle, name }, 'form'); },
   };
 
   $effect(() => {
@@ -132,18 +133,19 @@
 
   // ---- share and download --------------------------------------------------
 
+  /** The copied URL carries the fragment; the address bar does not (R16), so a reload keeps the draft. */
   async function share() {
     flushText();
     const { hash, long } = await shareFragment(store.get().bundle);
-    // replaceState: no hashchange, so the page does not "open" its own link
-    history.replaceState(history.state, '', hash);
-    return { url: location.href, long, stale: store.get().textIssues.length > 0 };
+    clearLinkHash();
+    return { url: location.origin + location.pathname + location.search + hash, long, stale: store.get().textIssues.length > 0 };
   }
 
+  /** apm.yml and the zip must install, so errors gate them; the bundle file is for sharing and is never gated (R15). */
   function download(kind: DownloadKind) {
     flushText();
     const { bundle, selected, textIssues } = store.get();
-    if (textIssues.length || validateBundle(bundle).length) return; // the button is disabled too
+    if (kind !== 'bundle' && (textIssues.length || validateBundle(bundle).length)) return; // the button is disabled too
     saveFile(downloadFile(kind, bundle, selected));
   }
 
@@ -158,8 +160,20 @@
   let keepButton: HTMLButtonElement | undefined = $state();
   let openSeq = 0;
 
+  /** The first change by the user after a link was opened ends the "Draft with N errors" notice. */
+  function edited() {
+    opened = false;
+  }
+
+  function clearLinkHash() {
+    if (location.hash.startsWith('#b=')) history.replaceState(history.state, '', location.pathname + location.search);
+  }
+
   async function openFromHash() {
     if (!location.hash.startsWith('#b=')) return;
+    // a newer link replaces any question still open about an older one
+    pending = null;
+    if (confirmDialog?.open) confirmDialog.close();
     const seq = ++openSeq;
     const r = await openLink(location.hash);
     if (seq !== openSeq || r.kind === 'none') return; // a newer link won
@@ -182,6 +196,7 @@
 
   async function load(b: Bundle) {
     store.setBundle(b, 'load');
+    clearLinkHash();
     opened = true;
     await tick();
     const panel = document.getElementById(`${uid}-review`);
@@ -200,7 +215,13 @@
   function keepDraft() {
     pending = null;
     if (confirmDialog?.open) confirmDialog.close();
-    history.replaceState(history.state, '', location.pathname + location.search);
+    clearLinkHash();
+  }
+
+  /** However the dialog closes (Escape, form method=dialog, script) with a link still pending, that means "keep". */
+  function onConfirmClose() {
+    // the close event is queued: if a newer link already reopened the dialog, it is not for this one
+    if (pending && !confirmDialog?.open) keepDraft();
   }
 
   let mounted = $state(false);
@@ -370,7 +391,7 @@
   bind:this={confirmDialog}
   aria-labelledby="{uid}-confirm-title"
   aria-describedby="{uid}-confirm-text"
-  oncancel={keepDraft}
+  onclose={onConfirmClose}
 >
   <h2 class="confirm-title" id="{uid}-confirm-title">{actionsCopy.replaceTitle}</h2>
   <p id="{uid}-confirm-text">{actionsCopy.replaceText}</p>

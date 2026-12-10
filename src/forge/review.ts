@@ -5,7 +5,30 @@ import { validateBundle } from './validate.ts';
 
 export type FlagKind = 'runs-command' | 'possible-secret' | 'insecure-source' | 'unpinned';
 export interface Flag { repo: number; kind: FlagKind; label: string }
-export interface Review { repos: number; targets: string[]; packages: number; mcp: number; flags: Flag[]; errors: number }
+/** One package as the review lists it: shorthand as written, git with its ref (if any), or a local path. */
+export type PackageItem =
+  | { kind: 'short'; spec: string }
+  | { kind: 'git'; git: string; ref?: string }
+  | { kind: 'local'; path: string }
+  | { kind: 'other' };
+/** What one repository pulls in. MCP servers by name ('' when an entry has no readable name). */
+export interface RepoItems { name: string; path: string; packages: PackageItem[]; mcp: string[] }
+export interface Review { repos: number; targets: string[]; packages: number; mcp: number; flags: Flag[]; errors: number; items: RepoItems[] }
+
+/** Per repository: its packages (with refs) and MCP server names, in document order. */
+export function reviewItems(b: Bundle): RepoItems[] {
+  return b.repos.map((repo) => {
+    const v = manifestView(repo.doc);
+    const packages = v.packages.map((p): PackageItem => {
+      if (p.kind === 'short') return { kind: 'short', spec: p.spec };
+      if (p.kind === 'git') return p.ref ? { kind: 'git', git: p.git, ref: p.ref } : { kind: 'git', git: p.git };
+      if (p.kind === 'local') return { kind: 'local', path: p.path };
+      return { kind: 'other' };
+    });
+    const mcp = v.mcp.map((m) => (m.kind === 'other' ? '' : m.name));
+    return { name: repo.name, path: repo.path, packages, mcp };
+  });
+}
 
 const insecure = (s: string | undefined) => /^\s*http:\/\//i.test(s ?? '');
 const show = (v: unknown): string => (typeof v === 'string' ? v : v === undefined ? '(none)' : JSON.stringify(v));
@@ -60,5 +83,5 @@ export function reviewBundle(b: Bundle): Review {
       }
     }
   });
-  return { repos: b.repos.length, targets: [...targets].sort(), packages, mcp, flags, errors: validateBundle(b).length };
+  return { repos: b.repos.length, targets: [...targets].sort(), packages, mcp, flags, errors: validateBundle(b).length, items: reviewItems(b) };
 }

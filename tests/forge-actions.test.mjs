@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openLink, replaceNeedsConfirm, safeFileName, apmFile, zipFile, bundleFile, shareFragment } from '../src/scripts/forge/actions.ts';
 import { encodeLink, LINK_WARN_CHARS } from '../src/forge/link.ts';
+import { forge } from '../src/data/forge.ts';
 import { assembleBundle, newBundle, newManifest, parseManifest } from '../src/forge/yaml-io.ts';
 
 const dec = new TextDecoder();
@@ -20,6 +21,9 @@ test('openLink: no hash, newer version, damaged payload', async () => {
   const good = await encodeLink(assembleBundle(two()));
   assert.deepEqual(await openLink(`#${good.slice(0, -6)}`), { kind: 'error', error: 'damaged' });
   assert.deepEqual(await openLink('#b=1.!!!'), { kind: 'error', error: 'damaged' });
+  // starts like a share link but has no payload at all
+  assert.deepEqual(await openLink('#b=1'), { kind: 'error', error: 'damaged' });
+  assert.deepEqual(await openLink('#b='), { kind: 'error', error: 'damaged' });
 });
 
 test('openLink: a decodable link that is not a bundle is an error, with the reason as text', async () => {
@@ -31,6 +35,7 @@ test('openLink: a decodable link that is not a bundle is an error, with the reas
   const empty = await openLink(`#${await encodeLink('schemaVersion: 1\nname: x\nrepositories: []\n')}`);
   assert.equal(empty.kind, 'error');
   assert.equal(empty.error, 'invalid');
+  assert.equal(empty.detail, forge.actions.noRepos);
 });
 
 test('openLink: ok returns the split bundle', async () => {
@@ -72,6 +77,10 @@ test('safeFileName', () => {
   assert.equal(safeFileName('', 'bundle'), 'bundle');
   assert.equal(safeFileName('CON', 'bundle'), 'bundle');
   assert.equal(safeFileName('com1', 'bundle'), 'bundle');
+  // Windows reserves the name before the first dot too
+  assert.equal(safeFileName('CON.txt', 'bundle'), 'bundle');
+  assert.equal(safeFileName('nul.x', 'bundle'), 'bundle');
+  assert.equal(safeFileName('console.app', 'bundle'), 'console.app');
   assert.equal(safeFileName('x'.repeat(200), 'bundle').length, 80);
   assert.equal(safeFileName('ünï-côde_1.2', 'bundle'), 'ünï-côde_1.2');
 });
@@ -87,6 +96,6 @@ test('download files: apm.yml per repo, <name>.zip, .agentbundle.yaml', () => {
   const names = dec.decode(z.data);
   for (const p of ['api/apm.yml', 'apps/web/apm.yml', '.agentbundle.yaml']) assert.ok(names.includes(p), p);
   const f = bundleFile(b);
-  assert.equal(f.name, '.agentbundle.yaml');
+  assert.equal(f.name, 'Team-setup.agentbundle.yaml');
   assert.equal(f.text, assembleBundle(b));
 });

@@ -26,13 +26,27 @@
   let field: HTMLInputElement | undefined = $state();
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
+  let failed = $state(false);
+
   async function share() {
-    const r = await onshare();
-    longChars = r.long ? r.url.length : 0;
-    stale = r.stale;
     // clear first so a repeated message is announced again
     status = '';
+    failed = false;
     clearTimeout(statusTimer);
+    let r: Awaited<ReturnType<typeof onshare>>;
+    try {
+      r = await onshare();
+    } catch {
+      // e.g. no CompressionStream in this browser
+      fallbackUrl = '';
+      longChars = 0;
+      stale = false;
+      failed = true;
+      status = copy.shareFailed;
+      return;
+    }
+    longChars = r.long ? r.url.length : 0;
+    stale = r.stale;
     await tick();
     if (await copyText(r.url)) {
       fallbackUrl = '';
@@ -70,13 +84,8 @@
       aria-describedby={blocked ? reasonId : undefined}
       onclick={() => ondownload('zip')}
     >{copy.downloadZip}</button>
-    <button
-      type="button"
-      class="act"
-      disabled={!!blocked}
-      aria-describedby={blocked ? reasonId : undefined}
-      onclick={() => ondownload('bundle')}
-    >{copy.downloadBundle}</button>
+    <!-- a sharing file (R15): never gated by errors -->
+    <button type="button" class="act" onclick={() => ondownload('bundle')}>{copy.downloadBundle}</button>
   </div>
 
   {#if blocked}
@@ -85,7 +94,7 @@
     <p class="field-hint">{copy.filesHint}</p>
   {/if}
 
-  <p class="actions-status" role="status">{status}</p>
+  <p class="actions-status" class:actions-status--error={failed} role="status">{status}</p>
 
   {#if fallbackUrl}
     <div class="field actions-fallback">
@@ -93,10 +102,13 @@
       <input id="{id}-url" type="text" readonly value={fallbackUrl} bind:this={field} onfocus={(e) => e.currentTarget.select()} />
     </div>
   {/if}
-  {#if stale}
-    <p class="field-hint">{copy.linkStale}</p>
-  {/if}
-  {#if longChars}
-    <p class="actions-warn">{copy.linkLong.replace('{n}', String(longChars))}</p>
-  {/if}
+  <!-- live region: present from the start so screen readers announce what appears in it -->
+  <div class="actions-notes" role="status">
+    {#if stale}
+      <p class="field-hint">{copy.linkStale}</p>
+    {/if}
+    {#if longChars}
+      <p class="actions-warn">{copy.linkLong.replace('{n}', String(longChars))}</p>
+    {/if}
+  </div>
 </section>

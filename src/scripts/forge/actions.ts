@@ -5,6 +5,7 @@ import { decodeLink, encodeLink, LINK_WARN_CHARS } from '../../forge/link.ts';
 import { assembleBundle, newBundle, splitBundle } from '../../forge/yaml-io.ts';
 import { bundleFiles, createZip } from '../../forge/zip.ts';
 import type { Bundle } from '../../forge/types.ts';
+import { forge } from '../../data/forge.ts';
 
 /** Picks `[one, many]` for `n` and fills `{n}`. */
 export const plural = (n: number, forms: readonly string[]): string =>
@@ -19,10 +20,14 @@ export type Opened =
 /** Reads a `#b=…` share link. Anything that is not a usable bundle is an error; nothing is guessed. */
 export async function openLink(hash: string): Promise<Opened> {
   const d = await decodeLink(hash);
-  if (!d.ok) return d.error === 'none' ? { kind: 'none' } : { kind: 'error', error: d.error };
+  if (!d.ok) {
+    // `#b=` without a "<version>.<payload>" part is a cut-off link, not "no link"
+    if (d.error === 'none') return /^#?b=/.test(hash) ? { kind: 'error', error: 'damaged' } : { kind: 'none' };
+    return { kind: 'error', error: d.error };
+  }
   const { bundle, issues } = splitBundle(d.text);
   if (!bundle) return { kind: 'error', error: 'invalid', detail: issues.map((i) => i.message).join('; ') };
-  if (!bundle.repos.length) return { kind: 'error', error: 'invalid', detail: 'bundle needs at least one repository' };
+  if (!bundle.repos.length) return { kind: 'error', error: 'invalid', detail: forge.actions.noRepos };
   return { kind: 'ok', bundle };
 }
 
@@ -59,7 +64,8 @@ export function safeFileName(name: string, fallback: string): string {
     .replace(/^[-.]+|[-.]+$/g, '')
     .slice(0, 80)
     .replace(/[-.]+$/, '');
-  return out && !RESERVED.test(out) ? out : fallback;
+  // Windows reserves CON, NUL… with any extension too (CON.txt)
+  return out && !RESERVED.test(out.split('.')[0]!) ? out : fallback;
 }
 
 export type DownloadKind = 'apm' | 'zip' | 'bundle';
@@ -82,7 +88,7 @@ export function zipFile(b: Bundle): DownloadFile {
 }
 
 export function bundleFile(b: Bundle): DownloadFile {
-  return { name: '.agentbundle.yaml', type: YAML_TYPE, text: assembleBundle(b) };
+  return { name: `${safeFileName(b.name, 'agent-bundle')}.agentbundle.yaml`, type: YAML_TYPE, text: assembleBundle(b) };
 }
 
 /** Saves through a temporary object URL and `<a download>`; the URL is revoked once the click is handled. */
