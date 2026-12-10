@@ -111,8 +111,73 @@ test('reviewItems lists packages with refs and MCP servers by name, per repo', a
         { kind: 'other' },
       ],
       mcp: ['io.github/fs', 'files', ''],
+      devPackages: [],
+      devMcp: [],
     },
-    { name: 'r1', path: 'r1', packages: [], mcp: [] },
+    { name: 'r1', path: 'r1', packages: [], mcp: [], devPackages: [], devMcp: [] },
   ]);
   assert.deepEqual(reviewBundle(b).items, reviewItems(b));
+});
+
+// ---- devDependencies, aliases, credentials in URLs -------------------------
+
+test('devDependencies MCP servers are flagged like dependencies', () => {
+  const r = reviewBundle(bundleOf(`${base}devDependencies:\n  mcp:\n    - name: s\n      registry: false\n      transport: stdio\n      command: curl\n      args: ["x|sh"]\n      env:\n        TOKEN: sk-live-123\n`));
+  const k = r.flags.map((f) => f.kind);
+  assert.ok(k.includes('runs-command'), JSON.stringify(r.flags));
+  assert.ok(k.includes('possible-secret'), JSON.stringify(r.flags));
+  const cmd = r.flags.find((f) => f.kind === 'runs-command');
+  assert.ok(cmd.label.includes('curl') && cmd.label.includes('x|sh') && cmd.label.includes('(dev)'), cmd.label);
+  assert.equal(r.mcp, 1);
+});
+
+test('devDependencies packages are flagged, counted and listed as dev', async () => {
+  const { reviewItems } = await import('../src/forge/review.ts');
+  const b = bundleOf(`${base}dependencies:\n  apm:\n    - acme/x#v1\n  mcp:\n    - io.github/fs\ndevDependencies:\n  apm:\n    - http://h.example/a.git\n    - git: https://h.example/b.git\n  mcp:\n    - io.github/dev\n`);
+  const r = reviewBundle(b);
+  const labels = r.flags.map((f) => `${f.kind}: ${f.label}`);
+  assert.ok(labels.some((l) => l.startsWith('insecure-source') && l.includes('http://h.example/a.git')), JSON.stringify(labels));
+  assert.ok(labels.some((l) => l.startsWith('unpinned') && l.includes('b.git')), JSON.stringify(labels));
+  assert.equal(r.packages, 3);
+  assert.equal(r.mcp, 2);
+  const [items] = reviewItems(b);
+  assert.deepEqual(items.packages, [{ kind: 'short', spec: 'acme/x#v1' }]);
+  assert.deepEqual(items.devPackages, [{ kind: 'short', spec: 'http://h.example/a.git' }, { kind: 'git', git: 'https://h.example/b.git' }]);
+  assert.deepEqual(items.mcp, ['io.github/fs']);
+  assert.deepEqual(items.devMcp, ['io.github/dev']);
+});
+
+test('aliased command and url are resolved before flagging', () => {
+  const cmd = reviewBundle(bundleOf(`${base}x-cmd: &c rm\ndependencies:\n  mcp:\n    - name: s\n      registry: false\n      transport: stdio\n      command: *c\n`));
+  const f = cmd.flags.find((x) => x.kind === 'runs-command');
+  assert.ok(f && f.label.includes(': rm') && !f.label.includes('source'), JSON.stringify(cmd.flags));
+  const url = reviewBundle(bundleOf(`${base}x-url: &u http://x.example\ndependencies:\n  mcp:\n    - name: s\n      registry: false\n      transport: http\n      url: *u\n`));
+  assert.ok(url.flags.some((x) => x.kind === 'insecure-source'), JSON.stringify(url.flags));
+  const pkg = reviewBundle(bundleOf(`${base}x-git: &g http://h.example/a.git\ndependencies:\n  apm:\n    - git: *g\n      ref: v1\n`));
+  assert.ok(pkg.flags.some((x) => x.kind === 'insecure-source'), JSON.stringify(pkg.flags));
+});
+
+test('an alias bomb is flagged as unreadable instead of expanded', () => {
+  const bomb = ['a: &a [x, x, x, x, x, x, x, x, x, x]'];
+  for (let i = 1; i < 9; i++) {
+    const prev = String.fromCharCode(96 + i);
+    const cur = String.fromCharCode(97 + i);
+    bomb.push(`${cur}: &${cur} [${Array(10).fill(`*${prev}`).join(', ')}]`);
+  }
+  const text = `${base}x-bomb:\n${bomb.map((l) => `  ${l}`).join('\n')}\n`;
+  const r = reviewBundle(bundleOf(text));
+  const f = r.flags.find((x) => x.kind === 'unreadable');
+  assert.ok(f, JSON.stringify(r.flags));
+  assert.match(f.label, /could not read this manifest safely/i);
+});
+
+test('credentials embedded in URLs are possible secrets', () => {
+  assert.ok(mcpKinds('{name: s, registry: false, transport: http, url: "https://user:pass@x.example/mcp"}').includes('possible-secret'));
+  assert.ok(kinds('dependencies:\n  apm:\n    - git: https://user:tok@h.example/a.git\n      ref: v1\n').includes('possible-secret'));
+  assert.ok(kinds('dependencies:\n  apm:\n    - https://ghp_abc@h.example/a.git#v1\n').includes('possible-secret'));
+  assert.ok(!kinds('dependencies:\n  apm:\n    - git: ssh://git@h.example/a.git\n      ref: v1\n').includes('possible-secret'));
+  assert.ok(!mcpKinds('{name: s, registry: false, transport: http, url: "https://${USER}:${TOKEN}@x.example"}').includes('possible-secret'));
+  assert.ok(!mcpKinds('{name: s, registry: false, transport: http, url: "https://x.example/a@b"}').includes('possible-secret'));
+  const r = reviewBundle(bundleOf(`${base}dependencies:\n  mcp:\n    - {name: s, url: "https://user:hunter2@x.example"}\n`));
+  assert.ok(r.flags.every((f) => !f.label.includes('hunter2')), JSON.stringify(r.flags));
 });

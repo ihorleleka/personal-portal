@@ -3,7 +3,7 @@
   // flags grouped by kind. It is the security surface for people opening
   // someone else's link, so flags come first and say plainly what they mean.
   // Flag labels quote bundle content: rendered as text only.
-  import type { FlagKind, PackageItem, Review } from '../../forge/review.ts';
+  import type { FlagKind, PackageItem, RepoItems, Review } from '../../forge/review.ts';
   import type { FlagsCopy, ReviewCopy } from '../../data/forge.ts';
   import { plural } from '../../scripts/forge/actions.ts';
 
@@ -20,7 +20,7 @@
   }
   let { copy, flags, review, extraErrors, repoNames, opened, id }: Props = $props();
 
-  const KINDS: FlagKind[] = ['runs-command', 'possible-secret', 'insecure-source', 'unpinned'];
+  const KINDS: FlagKind[] = ['unreadable', 'runs-command', 'possible-secret', 'insecure-source', 'unpinned'];
   const errors = $derived(review.errors + extraErrors);
   const groups = $derived(
     KINDS.map((kind) => ({ kind, items: review.flags.filter((f) => f.kind === kind) })).filter((g) => g.items.length),
@@ -32,6 +32,9 @@
     : p.kind === 'git' ? (p.ref ? `${p.git}@${p.ref}` : `${p.git} (${copy.noRef})`)
     : p.kind === 'local' ? copy.local.replace('{path}', p.path)
     : copy.otherPackage;
+  const devText = (t: string) => `${t} ${copy.dev}`;
+  const packagesOf = (r: RepoItems) => [...r.packages.map(packageText), ...r.devPackages.map((p) => devText(packageText(p)))];
+  const mcpOf = (r: RepoItems) => [...r.mcp.map((m) => m || copy.unnamedMcp), ...r.devMcp.map((m) => devText(m || copy.unnamedMcp))];
 </script>
 
 <section class="review" {id} role="region" aria-labelledby="{id}-title" tabindex="-1">
@@ -89,14 +92,14 @@
         </p>
         <p class="inventory-line">
           <span class="review-key">{copy.packagesLabel}</span>
-          {#if r.packages.length}
-            <span class="inventory-list">{r.packages.map(packageText).join(', ')}</span>
+          {#if packagesOf(r).length}
+            <span class="inventory-list">{packagesOf(r).join(', ')}</span>
           {:else}{copy.none}{/if}
         </p>
         <p class="inventory-line">
           <span class="review-key">{copy.mcpLabel}</span>
-          {#if r.mcp.length}
-            <span class="inventory-list">{r.mcp.map((m) => m || copy.unnamedMcp).join(', ')}</span>
+          {#if mcpOf(r).length}
+            <span class="inventory-list">{mcpOf(r).join(', ')}</span>
           {:else}{copy.none}{/if}
         </p>
       </li>

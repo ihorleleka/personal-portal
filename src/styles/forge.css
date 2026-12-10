@@ -418,6 +418,7 @@
   border-radius: var(--fg-radius);
   background: rgba(255, 209, 102, 0.06);
 }
+.flag--unreadable,
 .flag--runs-command,
 .flag--possible-secret {
   border-color: rgba(255, 107, 157, 0.6);

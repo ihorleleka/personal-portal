@@ -127,6 +127,19 @@ function mcpEntry(node: unknown): McpEntry {
   return { kind: 'other' };
 }
 
+/** The packages and MCP servers of one dependency block (`dependencies` or `devDependencies`). */
+export function depsView(doc: Document, block: 'dependencies' | 'devDependencies'): { packages: PackageEntry[]; mcp: McpEntry[] } {
+  const out: { packages: PackageEntry[]; mcp: McpEntry[] } = { packages: [], mcp: [] };
+  const root = doc.contents;
+  const deps = isMap(root) ? root.get(block, true) : undefined;
+  if (!isMap(deps)) return out;
+  const apm = deps.get('apm', true);
+  if (isSeq(apm)) out.packages = apm.items.map(packageEntry);
+  const mcp = deps.get('mcp', true);
+  if (isSeq(mcp)) out.mcp = mcp.items.map(mcpEntry);
+  return out;
+}
+
 /** The form's projection of an apm.yml document. Never throws on odd content. */
 export function manifestView(doc: Document): ManifestView {
   const root = doc.contents;
@@ -136,13 +149,9 @@ export function manifestView(doc: Document): ManifestView {
   view.version = str(root.get('version', true)) ?? '';
   view.description = str(root.get('description', true)) ?? '';
   view.targets = strList(root.get('targets', true)) ?? [];
-  const deps = root.get('dependencies', true);
-  if (isMap(deps)) {
-    const apm = deps.get('apm', true);
-    if (isSeq(apm)) view.packages = apm.items.map(packageEntry);
-    const mcp = deps.get('mcp', true);
-    if (isSeq(mcp)) view.mcp = mcp.items.map(mcpEntry);
-  }
+  const deps = depsView(doc, 'dependencies');
+  view.packages = deps.packages;
+  view.mcp = deps.mcp;
   for (const p of root.items) {
     const k = isScalar(p.key) ? String(p.key.value) : String(p.key);
     if (!FORM_KEYS.has(k)) view.extraKeys.push(k);

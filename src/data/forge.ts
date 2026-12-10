@@ -102,7 +102,7 @@ export const forge = {
     targets: 'Targets:',
     noTargets: 'none',
     flagsTitle: 'Check these before you install',
-    noFlags: 'Nothing flagged: no commands, plain http://, literal secrets or unpinned packages.',
+    noFlags: 'Nothing flagged in dependencies or devDependencies: no commands, plain http://, literal secrets or unpinned packages.',
     noErrors: 'No errors.',
     errors: ['{n} error', '{n} errors'],
     errorsHelp: 'apm.yml and .zip downloads are off until they are fixed.',
@@ -117,9 +117,17 @@ export const forge = {
     local: 'local: {path}',
     otherPackage: 'an entry the form does not show (see YAML)',
     unnamedMcp: 'an unnamed server (see YAML)',
+    /** Marks devDependencies entries (APM installs them locally, not for consumers). */
+    dev: '(dev)',
+    unreadable: 'Could not read this manifest safely (too many YAML aliases or a broken reference). Inspect the YAML before you install it.',
+    credentials: 'has a user name or password written into its URL',
   },
   /** Plain-spoken risk flags: what each one means for the person installing. */
   flags: {
+    unreadable: {
+      title: 'Could not be checked',
+      text: 'The review could not read this apm.yml safely, so it may hide commands or secrets. Read the YAML yourself before you install it.',
+    },
     'runs-command': {
       title: 'Runs a command',
       text: 'Runs a command on your machine when the agent starts it. Only keep it if you trust the command.',
