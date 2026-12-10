@@ -37,9 +37,10 @@ breakpoints that pick a mode.
 - All art is drawn in code at build time; the only client script on the home
   page is the world script (camera and party).
 - The Forge (`/forge/`) is a second page outside the world, reached by the
-  Lab's teleport pad and the nav link. The world script only handles `/#`
-  anchors (the pad link is a plain link that plays a beam in world mode and
-  then navigates); the pad must sit inside the camera-0 view. See
+  two teleport pads (in the Lab, and at the exit under the green down-arrow
+  sign) and the nav link. The world script only handles `/#` anchors (a pad
+  link is a plain link that plays a beam in world mode and then navigates);
+  the Lab pad must sit inside the camera-0 view. See
   [Forge](components/forge.md).
 
 ## Rationale

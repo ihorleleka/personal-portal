@@ -65,8 +65,9 @@ stay authoritative and APM does the installing. Fully static, no network.
   page budget is unchanged.
 - The APM manifest JSON schema 0.1.48 is vendored in `tests/fixtures`; targets
   and shapes follow it.
-- URL form is `/forge/` everywhere (canonical of the directory build). The Lab
-  teleport pad links there and must stay inside the camera-0 view.
+- URL form is `/forge/` everywhere (canonical of the directory build). Both
+  teleport pads (Lab and exit) link there; the Lab pad must stay inside the
+  camera-0 view.
 
 ## Evidence
 

@@ -36,10 +36,17 @@ export const LAB_WINDOW: Box = { x: 156, y: 26, w: 160, h: 86 };
  */
 export const LAB_PAD: Box = { x: 60, y: 104, w: 50, h: GROUND - 104 };
 
-/** Pad art on its own layer, so the door and floor never paint over it. */
-function teleportPad(): string {
-  const r = rng(29);
-  const { x, y, w } = LAB_PAD;
+/**
+ * The second pad, at the end of the journey: under the green sign with the
+ * down arrow (x 48-76, bottom y 88) by the subway steps, left of where the
+ * party stands (right of x ~150).
+ */
+export const EXIT_PAD: Box = { x: 37, y: 90, w: 50, h: GROUND - 90 };
+
+/** Pad art on its own layer, so the scene never paints over it. */
+function teleportPad(box: Box, seed: number): string {
+  const r = rng(seed);
+  const { x, y, w } = box;
   const p = new Pix();
   // faint beam column above the emitter
   const beam = p.layer();
@@ -138,7 +145,7 @@ function lab(): Omit<LocationDef, 'id' | 'x'> {
   player(party, 186);
   return {
     w: LAB_W,
-    svg: `${p.toSvg()}${teleportPad()}<g class="pc-only">${pc.toSvg()}</g>`,
+    svg: `${p.toSvg()}${teleportPad(LAB_PAD, 29)}<g class="pc-only">${pc.toSvg()}</g>`,
     title: { x: 8, y: 26, w: 150, h: 110 },
     spots: [],
   };
@@ -479,7 +486,7 @@ function exit(): Omit<LocationDef, 'id' | 'x'> {
   // stairwell cut into the pavement
   top.rect(40, GROUND, 108, 10, C.black);
   for (let s = 0; s < 4; s++) top.rect(40, GROUND + 2 + s * 2, 108, 1, '#2a2142');
-  return { w: EXIT_W, svg: p.toSvg(), title: { x: 12, y: 26, w: 180, h: 50 }, spots: [{ x: 206, y: 44, w: 104, h: 28 }, { x: 206, y: 80, w: 104, h: 28 }] };
+  return { w: EXIT_W, svg: `${p.toSvg()}${teleportPad(EXIT_PAD, 31)}`, title: { x: 12, y: 26, w: 180, h: 50 }, spots: [{ x: 206, y: 44, w: 104, h: 28 }, { x: 206, y: 80, w: 104, h: 28 }] };
 }
 
 // ---------------------------------------------------------------- assembly

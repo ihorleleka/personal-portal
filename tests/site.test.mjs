@@ -651,6 +651,25 @@ test('teleport pad is in view at camera 0, clear of the party and the door', () 
   assert.ok(y >= 98 && y + h === 150, `pad box y ${y}-${y + h} must sit below the HUD and on the floor`);
 });
 
+test('the exit has a second teleport pad under the green down-arrow sign', () => {
+  const links = section('links');
+  const pads = [...links.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter(([, attrs]) => /\shref="\/forge\/"/.test(attrs));
+  assert.equal(pads.length, 1, 'expected one /forge/ link inside #links');
+  const [, attrs, body] = pads[0];
+  assert.match(attrs, /\sdata-teleport/, 'exit pad must play the beam too');
+  assert.match(body.replace(/<[^>]+>/g, ''), /Forge/, 'exit pad label must be visible text');
+  const m = /style="--bx:(\d+);--by:(\d+);--bw:(\d+);--bh:(\d+)"/.exec(attrs);
+  assert.ok(m, 'exit pad link is placed over the pad in world mode');
+  const [x, y, w, h] = m.slice(1).map(Number);
+  // the green sign with the down arrow spans x 48-76 and ends at y 88; the
+  // party stands right of x ~150 at the end of the world
+  assert.ok(x <= 48 && x + w >= 76, `exit pad x ${x}-${x + w} must sit under the green sign (x 48-76)`);
+  assert.ok(x + w < 150, `exit pad x ${x}-${x + w} overlaps the party's stand`);
+  assert.ok(y >= 88 && y + h === 150, `exit pad box y ${y}-${y + h} must sit under the sign and on the ground`);
+  const scene = /<div class="loc-scene" aria-hidden="true">([\s\S]*?)<\/div>/.exec(links);
+  assert.ok(scene && /<g class="pad"[^>]*>\s*<path/.test(scene[1]), 'exit pad art must sit on its own <g class="pad"> layer');
+});
+
 test('teleport beam runs only with motion allowed', () => {
   const css = allCss();
   const motion = allMediaBodies(css, 'prefers-reduced-motion:\\s*no-preference');

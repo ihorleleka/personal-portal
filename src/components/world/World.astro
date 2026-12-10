@@ -2,7 +2,7 @@
 import Location from './Location.astro';
 import Spot from './Spot.astro';
 import { profile, socials, skillGroups, projects, traits, worldCopy as copy } from '../../data/site';
-import { LAB_PAD, buildWorld } from '../../world/locations';
+import { EXIT_PAD, LAB_PAD, buildWorld } from '../../world/locations';
 import { Pix } from '../../world/pixel';
 import {
   FAR,
@@ -210,6 +210,12 @@ const pickMode = await inlineScript(
             >{s.label}<span class="visually-hidden"> (opens in new tab)</span></a>
           );
         })}
+        <a
+          class="pad-link"
+          href="/forge/"
+          data-teleport
+          style={`--bx:${EXIT_PAD.x};--by:${EXIT_PAD.y};--bw:${EXIT_PAD.w};--bh:${EXIT_PAD.h}`}
+        ><span class="pad-label">{copy.teleport}</span></a>
       </Location>
     </div>
 
