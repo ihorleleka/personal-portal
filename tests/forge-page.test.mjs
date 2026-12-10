@@ -21,9 +21,15 @@ test('forge page exists with one h1 "The Forge"', () => {
 });
 
 test('forge is in nav, sitemap and llms.txt', () => {
-  assert.ok(readFileSync('dist/index.html', 'utf8').includes('href="/forge"'));
-  assert.ok(readFileSync('dist/sitemap.xml', 'utf8').includes('<loc>https://ihorleleka.dev/forge</loc>'));
-  assert.ok(readFileSync('dist/llms.txt', 'utf8').includes('https://ihorleleka.dev/forge'));
+  assert.ok(readFileSync('dist/index.html', 'utf8').includes('href="/forge/"'));
+  assert.ok(readFileSync('dist/sitemap.xml', 'utf8').includes('<loc>https://ihorleleka.dev/forge/</loc>'));
+  assert.ok(readFileSync('dist/llms.txt', 'utf8').includes('https://ihorleleka.dev/forge/'));
+});
+
+test('sitemap URL equals the forge canonical', () => {
+  const canonical = /<link rel="canonical" href="([^"]+)"/.exec(forgeHtml())[1];
+  assert.equal(canonical, 'https://ihorleleka.dev/forge/');
+  assert.ok(readFileSync('dist/sitemap.xml', 'utf8').includes(`<loc>${canonical}</loc>`));
 });
 
 test('forge has teleport back and no-JS note', () => {

@@ -95,7 +95,7 @@ export function llmsTxt(): string {
     '',
     '## Tools',
     '',
-    `- [${forgeMeta.title}](${SITE_URL}forge): ${forgeMeta.description}`,
+    `- [${forgeMeta.title}](${SITE_URL}forge/): ${forgeMeta.description}`,
     '',
     '## Links',
     '',
