@@ -645,9 +645,10 @@ html.world-on .loc--built .sign h2 {
     3px 3px 0 #000;
 }
 
+/* beside the building with the social links, hugging its left wall */
 html.world-on .loc--links .sign {
-  justify-items: start;
-  text-align: left;
+  justify-items: end;
+  text-align: right;
 }
 
 /* Lab HUD panel */

@@ -486,7 +486,7 @@ function exit(): Omit<LocationDef, 'id' | 'x'> {
   // stairwell cut into the pavement
   top.rect(40, GROUND, 108, 10, C.black);
   for (let s = 0; s < 4; s++) top.rect(40, GROUND + 2 + s * 2, 108, 1, '#2a2142');
-  return { w: EXIT_W, svg: `${p.toSvg()}${teleportPad(EXIT_PAD, 31)}`, title: { x: 12, y: 26, w: 180, h: 50 }, spots: [{ x: 206, y: 44, w: 104, h: 28 }, { x: 206, y: 80, w: 104, h: 28 }] };
+  return { w: EXIT_W, svg: `${p.toSvg()}${teleportPad(EXIT_PAD, 31)}`, title: { x: 82, y: 22, w: 110, h: 50 }, spots: [{ x: 206, y: 44, w: 104, h: 28 }, { x: 206, y: 80, w: 104, h: 28 }] };
 }
 
 // ---------------------------------------------------------------- assembly
