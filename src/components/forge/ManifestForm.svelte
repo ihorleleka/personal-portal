@@ -31,8 +31,10 @@
     onedit(deleteEmpty && value === '' ? { op: 'delete', path: [key] } : { op: 'set', path: [key], value });
   }
 
-  function toggle(t: string, on: boolean) {
-    for (const e of targetEdits(doc, t, on)) onedit(e);
+  function toggle(input: HTMLInputElement, t: string) {
+    for (const e of targetEdits(doc, t, input.checked)) onedit(e);
+    // the edit may be refused (YAML errors): show what the document says
+    input.checked = mv.targets.includes(t);
   }
 
   const addPackage = () => onedit({ op: 'append', path: ['dependencies', 'apm'], value: '' });
@@ -53,7 +55,7 @@
       </div>
       <div class="field">
         <label for="{uid}-version">{copy.version}</label>
-        <input id="{uid}-version" type="text" autocomplete="off" spellcheck="false" inputmode="decimal" value={mv.version}
+        <input id="{uid}-version" type="text" autocomplete="off" spellcheck="false" value={mv.version}
           aria-invalid={versionErr.length > 0} aria-describedby="{uid}-version-hint"
           oninput={(e) => setScalar('version', e.currentTarget.value)} />
         <p class="field-hint" class:field-error={versionErr.length > 0} id="{uid}-version-hint">
@@ -76,7 +78,7 @@
     <div class="pills">
       {#each COMMON as t (t)}
         <label class="pill">
-          <input type="checkbox" role="switch" checked={mv.targets.includes(t)} onchange={(e) => toggle(t, e.currentTarget.checked)} />
+          <input type="checkbox" role="switch" checked={mv.targets.includes(t)} onchange={(e) => toggle(e.currentTarget, t)} />
           <span class="pill-track" aria-hidden="true"></span>
           <span class="pill-label">{t}</span>
         </label>
@@ -87,7 +89,7 @@
       <div class="pills">
         {#each MORE as t (t)}
           <label class="pill">
-            <input type="checkbox" role="switch" checked={mv.targets.includes(t)} onchange={(e) => toggle(t, e.currentTarget.checked)} />
+            <input type="checkbox" role="switch" checked={mv.targets.includes(t)} onchange={(e) => toggle(e.currentTarget, t)} />
             <span class="pill-track" aria-hidden="true"></span>
             <span class="pill-label">{t}</span>
           </label>

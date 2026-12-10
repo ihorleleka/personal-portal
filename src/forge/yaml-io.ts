@@ -177,6 +177,8 @@ export function applyEdit(doc: Document, edit: Edit): void {
   const current = doc.getIn(path, true);
   if (edit.op === 'set') {
     if (isScalar(current) && isPlain(edit.value)) {
+      // `""` only had quotes because it was empty: emit the new value plain when it can be
+      if (current.value === '') current.type = undefined;
       current.value = edit.value; // keeps the scalar's inline comment
     } else {
       doc.setIn(path, doc.createNode(edit.value));

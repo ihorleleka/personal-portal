@@ -27,11 +27,28 @@
     const from = entry.kind === 'short' ? entry.spec : entry.kind === 'git' ? entry.git : entry.kind === 'local' ? entry.path : '';
     if (kind === 'short') value = from;
     else if (kind === 'local') value = { path: from };
-    else {
-      const [git = '', ref] = from.split('#');
-      value = ref ? { git, ref } : { git };
-    }
+    else value = shortToGit(from);
     onedit({ op: 'set', path: base, value });
+  }
+
+  /**
+   * `owner/repo/sub/path#ref` becomes `{ git: owner/repo, path: sub/path, ref }`.
+   * URLs (`https://…`, `git@…`) keep the whole address as `git`.
+   */
+  function shortToGit(spec: string) {
+    const hash = spec.indexOf('#');
+    const ref = hash < 0 ? '' : spec.slice(hash + 1);
+    const base = hash < 0 ? spec : spec.slice(0, hash);
+    const out: { git: string; path?: string; ref?: string } = { git: base };
+    if (!/^[a-z][\w+.-]*:|^git@/i.test(base)) {
+      const segs = base.split('/');
+      if (segs.length > 2) {
+        out.git = segs.slice(0, 2).join('/');
+        out.path = segs.slice(2).join('/');
+      }
+    }
+    if (ref) out.ref = ref;
+    return out;
   }
 
   /** Sets a key of the object entry; empty optional keys are removed. */

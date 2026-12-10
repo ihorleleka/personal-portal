@@ -22,6 +22,8 @@ export const forge = {
     synced: 'Synced',
     paused: 'YAML has errors — form paused',
     pausedHelp: 'Fix the marked lines in the YAML and the form comes back.',
+    editFailed: 'Last form change not applied',
+    editFailedHelp: 'The YAML has a shape this form control cannot change; edit it in YAML instead:',
     editorLabel: 'apm.yml of the selected repository',
     editorTitle: 'apm.yml',
     editorLoading: 'Loading the YAML editor…',

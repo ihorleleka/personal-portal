@@ -32,14 +32,17 @@ test('edit() emits a fresh state object (so a $state.raw mirror sees it)', () =>
   assert.notEqual(store.get(), first);
 });
 
-test('edit() that cannot apply leaves the doc alone and does not notify', () => {
+test('edit() that cannot apply leaves the doc alone and reports why', () => {
   const store = createStore(newBundle());
   store.replaceText('name: a\nversion: 1.0.0\ndependencies:\n  apm: not-a-list\n');
   const calls = record(store);
   const before = docText(store);
   assert.doesNotThrow(() => store.edit({ op: 'append', path: ['dependencies', 'apm'], value: 'o/r' }));
-  assert.equal(calls.length, 0);
   assert.equal(docText(store), before);
+  assert.equal(calls.length, 1);
+  assert.match(store.get().editError ?? '', /not a list/);
+  store.edit({ op: 'set', path: ['version'], value: '1.0.1' });
+  assert.equal(store.get().editError, undefined, 'the next change clears it');
 });
 
 test('replaceText() with valid YAML replaces the doc, origin text, no textIssues', () => {

@@ -293,3 +293,16 @@ test('schema conformance', () => {
   assert.equal(check(bad.toJS()), false);
   assert.ok(validateManifest(bad).length >= 1);
 });
+
+test('set on an empty quoted scalar emits the new value plain', () => {
+  const doc = parsed('name: ""\nversion: 1.0.0\ndependencies:\n  apm:\n    - ""\n');
+  applyEdit(doc, { op: 'set', path: ['dependencies', 'apm', 0], value: 'acme/agents#v2.1.0' });
+  applyEdit(doc, { op: 'set', path: ['name'], value: 'web' });
+  const out = doc.toString();
+  assert.match(out, /^ {4}- acme\/agents#v2\.1\.0$/m);
+  assert.match(out, /^name: web$/m);
+  // a non-empty quoted value keeps its quotes (the author chose them)
+  const kept = parsed('name: "a"\nversion: 1.0.0\n');
+  applyEdit(kept, { op: 'set', path: ['name'], value: 'b' });
+  assert.match(kept.toString(), /^name: "b"$/m);
+});

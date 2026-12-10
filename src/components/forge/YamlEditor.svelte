@@ -51,8 +51,7 @@
 
 <div class="yaml">
   <p class="yaml-title">{title}</p>
-  {#if status !== 'ready'}
-    <p class="yaml-status" role="status">{status === 'failed' ? failed : loading}</p>
-  {/if}
+  <!-- Nothing until a load starts: without JavaScript there is no endless "Loading…". -->
+  <p class="yaml-status" role="status">{status === 'loading' ? loading : status === 'failed' ? failed : ''}</p>
   <div class="yaml-host" class:yaml-host--ready={status === 'ready'} use:cm={wanted}></div>
 </div>

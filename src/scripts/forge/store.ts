@@ -9,7 +9,14 @@ import type { Bundle, Edit, Issue, RepoEntry } from '../../forge/types.ts';
 
 /** What caused a change: a form edit, editor text, or a whole bundle loaded. */
 export type Origin = 'form' | 'text' | 'load';
-export interface State { bundle: Bundle; selected: number; textIssues: Issue[] }
+export interface State {
+  bundle: Bundle;
+  selected: number;
+  /** Parse issues of the selected repo's editor text. */
+  textIssues: Issue[];
+  /** Why the last form edit could not be applied (cleared by the next change). */
+  editError?: string;
+}
 type Listener = (s: State, origin: Origin) => void;
 
 export interface Store {
@@ -40,7 +47,8 @@ export function createStore(initial: Bundle): Store {
 
   /** Every change publishes a new State object so `$state.raw` mirrors update. */
   const commit = (next: Partial<State>, origin: Origin) => {
-    state = { ...state, ...next };
+    const { editError: _old, ...rest } = state;
+    state = { ...rest, ...next };
     for (const fn of [...listeners]) fn(state, origin);
   };
 
@@ -59,8 +67,10 @@ export function createStore(initial: Bundle): Store {
       if (!repo) return;
       try {
         applyEdit(repo.doc, e);
-      } catch {
-        return; // e.g. appending to a key that is not a list: leave it to the YAML view
+      } catch (err) {
+        // e.g. appending to a key that is not a list: the doc is unchanged, say why
+        commit({ editError: err instanceof Error ? err.message : String(err) }, 'form');
+        return;
       }
       commit({}, 'form');
     },

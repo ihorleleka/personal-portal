@@ -35,6 +35,8 @@
   let editor: EditorHandle | null = null;
   /** What the editor shows (or would show): the text lint ranges index into. */
   let editorText = store.get().bundle.repos[0]!.doc.toString();
+  /** The Document the editor shows: a different one (repo switch, load) starts a fresh undo history. */
+  let shownDoc: unknown = null;
   let textTimer: ReturnType<typeof setTimeout> | undefined;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -46,14 +48,20 @@
 
   function onStore(next: State, origin: Origin) {
     s = next;
+    const doc = next.bundle.repos[next.selected]!.doc;
     if (origin !== 'text') {
-      const t = next.bundle.repos[next.selected]!.doc.toString();
+      const t = doc.toString();
       if (!editor) editorText = t;
-      else if (origin === 'load' || !editor.hasFocus()) {
+      else if (doc !== shownDoc || origin === 'load') {
+        // another repo or a loaded bundle: its text must not be undoable into this one
+        editor.resetText(t);
+        editorText = t;
+      } else if (!editor.hasFocus()) {
         editor.setText(t);
         editorText = t;
       }
     }
+    shownDoc = doc;
     refreshIssues(next);
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, 500);
@@ -65,7 +73,7 @@
     saveDraft(assembleBundle(store.get().bundle));
   }
 
-  /** Applies typed text still waiting for its debounce, before anything switches repo. */
+  /** Applies typed text still waiting for its debounce, before any other change to the store. */
   function flushText() {
     if (textTimer === undefined) return;
     clearTimeout(textTimer);
@@ -78,7 +86,7 @@
     clearTimeout(textTimer);
     textTimer = setTimeout(() => {
       textTimer = undefined;
-      store.replaceText(t);
+      store.replaceText(editorText);
     }, 250);
   }
 
@@ -86,26 +94,34 @@
     editor = h;
     if (!h) return;
     const t = currentDoc().toString();
-    h.setText(t);
+    h.resetText(t);
     editorText = t;
+    shownDoc = currentDoc();
     refreshIssues(store.get());
   }
 
-  const edit = (e: Edit) => store.edit(e);
+  // Every store change from the form first applies text still in the editor's
+  // debounce, so a form edit never races (and loses) typed YAML.
+  const edit = (e: Edit) => { flushText(); store.edit(e); };
+  const ok = () => !store.get().textIssues.length;
   const tabs = {
-    select: (i: number) => { flushText(); if (!store.get().textIssues.length) store.select(i); },
-    add: () => { flushText(); if (!store.get().textIssues.length) store.addRepo(); },
-    remove: (i: number) => { flushText(); if (!store.get().textIssues.length) store.removeRepo(i); },
-    rename: (i: number, name: string, path: string) => store.renameRepo(i, name, path),
-    bundleName: (name: string) => store.setBundle({ ...store.get().bundle, name }, 'form'),
+    select: (i: number) => { flushText(); if (ok()) store.select(i); },
+    add: () => { flushText(); if (ok()) store.addRepo(); },
+    remove: (i: number) => { flushText(); if (ok()) store.removeRepo(i); },
+    rename: (i: number, name: string, path: string) => { flushText(); store.renameRepo(i, name, path); },
+    bundleName: (name: string) => { flushText(); store.setBundle({ ...store.get().bundle, name }, 'form'); },
   };
 
   $effect(() => {
     if (view === 'yaml') editorWanted = true;
   });
 
+  let mounted = $state(false);
+
   onMount(() => {
     const off = store.subscribe(onStore);
+    shownDoc = currentDoc();
+    mounted = true;
 
     // A share link (#b=…) is opened elsewhere; otherwise bring back the draft.
     if (!location.hash.startsWith('#b=')) {
@@ -141,7 +157,9 @@
   });
 </script>
 
-<div class="composer" data-view={view}>
+<!-- Disabled until hydrated: without JavaScript the server-rendered form must not look usable. -->
+<fieldset class="composer" data-view={view} disabled={!mounted} aria-busy={!mounted}>
+  <legend class="visually-hidden">{copy.label}</legend>
   <RepoTabs
     {copy}
     bundleName={s.bundle.name}
@@ -169,11 +187,15 @@
         <span>{copy.viewYaml}</span>
       </label>
     </div>
-    <p class="sync" class:sync--paused={paused} role="status">
+    <p class="sync" class:sync--paused={paused || !!s.editError} role="status">
       <span class="sync-dot" aria-hidden="true"></span>
-      {paused ? copy.paused : copy.synced}
+      {paused ? copy.paused : s.editError ? copy.editFailed : copy.synced}
     </p>
   </div>
+
+  {#if s.editError && !paused}
+    <p class="edit-error">{copy.editFailedHelp} <code>{s.editError}</code></p>
+  {/if}
 
   {#if paused}
     <div class="banner">
@@ -203,4 +225,4 @@
       />
     </section>
   </div>
-</div>
+</fieldset>

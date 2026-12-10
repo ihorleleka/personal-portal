@@ -46,10 +46,34 @@
 /* ---- composer frame ---------------------------------------------------- */
 
 .composer {
+  /* a <fieldset>: disabled until the island hydrates */
+  margin: 0;
+  padding: 0;
+  min-width: 0;
   background: var(--panel);
   border: 1px solid var(--purple);
   box-shadow: var(--shadow), 0 0 24px rgba(168, 85, 255, 0.18);
   font-size: 0.9rem;
+}
+
+/* Server-rendered, not yet interactive (or no JavaScript): visibly unusable. */
+.composer:disabled > * {
+  opacity: 0.5;
+}
+.composer:disabled * {
+  cursor: not-allowed;
+}
+.composer:disabled .sync {
+  visibility: hidden; /* nothing is synced yet */
+}
+
+.edit-error {
+  margin: 0.75rem 1rem 0;
+  color: var(--fg-error);
+  font-size: 0.85rem;
+}
+.edit-error code {
+  color: var(--text);
 }
 
 .repos {
