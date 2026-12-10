@@ -103,3 +103,32 @@ test('forge guide has every command, an OS radio group, an example apm.yml and d
   assert.match(doc, /<a[^>]*href="https:\/\/microsoft\.github\.io\/apm\/"[^>]*rel="noopener noreferrer"/);
   assert.doesNotMatch(text, /agentcompose|coming soon/i);
 });
+
+test('forge guide without JS: commands sit under the right OS, copy buttons hidden', () => {
+  const doc = forgeHtml();
+  const variants = [...doc.matchAll(/<div class="os-variant" data-os="(\w+)">([\s\S]*?)(?=<div class="os-variant"|<div class="cmd-block"|<\/li>)/g)].map((m) => ({
+    os: m[1],
+    tag: /<p class="os-tag">([^<]*)<\/p>/.exec(m[2])?.[1],
+    cmds: [...m[2].matchAll(/<code>([\s\S]*?)<\/code>/g)].map((c) => c[1]),
+  }));
+  const labels = { mac: 'macOS', linux: 'Linux', windows: 'Windows' };
+  for (const v of variants) assert.equal(v.tag, labels[v.os], `variant ${v.os} unlabelled`);
+  const by = (os) => variants.filter((v) => v.os === os).flatMap((v) => v.cmds);
+  assert.ok(by('mac').includes('brew install apm'));
+  assert.ok(!by('linux').includes('brew install apm') && !by('windows').includes('brew install apm'));
+  assert.ok(by('windows').includes('winget install --id Microsoft.APM --exact --source winget'));
+  assert.ok(!by('mac').some((c) => c.startsWith('winget')) && !by('linux').some((c) => c.startsWith('winget')));
+  assert.ok(by('windows').some((c) => c.startsWith('Expand-Archive')) && by('mac').some((c) => c.startsWith('unzip')));
+  // whole commands, not substrings
+  const all = [...doc.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) => m[1]);
+  for (const c of ['apm install', 'apm install --dry-run', 'apm install --frozen', 'apm install --update', 'apm --version']) {
+    assert.ok(all.includes(c), `no <code> holds exactly: ${c}`);
+  }
+  for (const c of all.filter((c) => /^(unzip|Expand-Archive)/.test(c))) assert.ok(!c.includes('<bundle-name>') && !c.includes('&lt;'), c);
+  const buttons = [...doc.matchAll(/<button\b[^>]*data-copy[^>]*>/g)].map((m) => m[0]);
+  assert.ok(buttons.length > 10);
+  for (const b of buttons) assert.match(b, /\shidden[\s>=]/);
+  assert.equal(new Set(buttons.map((b) => /aria-label="([^"]*)"/.exec(b)?.[1])).size >= 10, true, 'copy buttons need distinct names');
+  assert.match(doc, /<ol class="steps" role="list">/);
+  assert.ok(doc.includes('microsoft/apm-sample-package#v1.0.0'));
+});

@@ -61,7 +61,6 @@ export function initGuide(root: ParentNode = document): void {
     const code = btn.parentElement?.querySelector('code');
     if (!code) continue;
     btn.hidden = false;
-    btn.setAttribute('aria-label', g.copyLabel);
     btn.addEventListener('click', async () => {
       const text = code.textContent ?? '';
       try {

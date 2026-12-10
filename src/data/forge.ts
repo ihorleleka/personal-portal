@@ -176,7 +176,6 @@ export const forge = {
     copy: 'Copy',
     copied: 'Copied',
     copyFallback: 'Press Ctrl+C / Cmd+C to copy',
-    copyLabel: 'Copy command',
     docs: { label: 'APM documentation', href: 'https://microsoft.github.io/apm/' },
     steps: [
       {
@@ -202,9 +201,9 @@ export const forge = {
       {
         id: 'place',
         title: 'Put the file in place',
-        text: 'With one repository, download apm.yml and save it in the repository root. With several, download <bundle-name>.zip and extract it in the folder that contains the repositories: it holds one <path>/apm.yml per repository plus .agentbundle.yaml, so every file lands where it belongs. Each repository tab also offers its own apm.yml for repositories that live elsewhere.',
+        text: 'With one repository, download apm.yml and save it in the repository root. With several, download the bundle’s .zip file and extract it in the folder that contains the repositories: it holds one <path>/apm.yml for each repository plus .agentbundle.yaml, so every file lands where it belongs. Each repository tab also offers its own apm.yml for repositories that live elsewhere.',
         blocks: [
-          { lead: 'Extract the zip', mac: ['unzip <bundle-name>.zip'], linux: ['unzip <bundle-name>.zip'], windows: ['Expand-Archive -Path <bundle-name>.zip -DestinationPath .'] },
+          { lead: 'Extract the zip (use your bundle’s file name instead of my-setup.zip). unzip asks before it overwrites an existing apm.yml; the PowerShell command uses -Force and replaces existing files without asking.', mac: ['unzip "my-setup.zip"'], linux: ['unzip "my-setup.zip"'], windows: ['Expand-Archive -Path "my-setup.zip" -DestinationPath . -Force'] },
         ],
       },
       {
@@ -237,7 +236,7 @@ targets:
   - copilot
 dependencies:
   apm:
-    - your-org/your-package#v1.0.0
+    - microsoft/apm-sample-package#v1.0.0
   mcp:
     - io.github.github/github-mcp-server
 `,

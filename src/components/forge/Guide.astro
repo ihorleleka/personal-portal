@@ -20,7 +20,7 @@ const labelOf = (id: string) => g.oses.find((o) => o.id === id)?.label ?? id;
       ))}
     </div>
 
-    <ol class="steps">
+    <ol class="steps" role="list">
       {g.steps.map((step, i) => (
         <li class="step" id={`step-${step.id}`}>
           <h3 class="step-title"><span class="step-n" aria-hidden="true">{i + 1}</span>{step.title}</h3>
@@ -34,20 +34,20 @@ const labelOf = (id: string) => g.oses.find((o) => o.id === id)?.label ?? id;
                   <div class="os-variant" data-os={os}>
                     <p class="os-tag">{labelOf(os)}</p>
                     {cmds.map((c) => (
-                      <div class="cmd"><pre tabindex="0"><code>{c}</code></pre><button type="button" class="cmd-copy" data-copy hidden>{g.copy}</button></div>
+                      <div class="cmd"><pre tabindex="0" role="group" aria-label={`${step.title}, ${labelOf(os)}: ${c}`}><code>{c}</code></pre><button type="button" class="cmd-copy" data-copy hidden aria-label={`${g.copy}: ${c}`}>{g.copy}</button></div>
                     ))}
                   </div>
                 );
               })}
               {b.all && b.all.map((c) => (
-                <div class="cmd"><pre tabindex="0"><code>{c}</code></pre><button type="button" class="cmd-copy" data-copy hidden>{g.copy}</button></div>
+                <div class="cmd"><pre tabindex="0" role="group" aria-label={`${step.title}: ${c}`}><code>{c}</code></pre><button type="button" class="cmd-copy" data-copy hidden aria-label={`${g.copy}: ${c}`}>{g.copy}</button></div>
               ))}
             </div>
           ))}
           {step.id === 'place' && (
             <div class="cmd-block">
               <p class="cmd-lead">{g.exampleTitle}</p>
-              <div class="cmd"><pre tabindex="0"><code>{g.example}</code></pre><button type="button" class="cmd-copy" data-copy hidden>{g.copy}</button></div>
+              <div class="cmd"><pre tabindex="0" role="group" aria-label={g.exampleTitle}><code>{g.example}</code></pre><button type="button" class="cmd-copy" data-copy hidden aria-label={`${g.copy}: apm.yml`}>{g.copy}</button></div>
             </div>
           )}
         </li>
