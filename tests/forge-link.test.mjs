@@ -67,3 +67,12 @@ test('decompressed output above 1 MB reports too-large', async () => {
   assert.deepEqual(await decodeLink(await encodeLink(exact)), { ok: true, text: exact });
   assert.deepEqual(await decodeLink(await encodeLink(exact + 'a')), { ok: false, error: 'too-large' });
 });
+
+import { makeQr } from '../src/forge/qr.ts';
+
+test('makeQr draws a square code with a quiet zone and refuses what cannot fit', () => {
+  const q = makeQr('https://ihorleleka.dev/forge/#b=1.abc');
+  assert.ok(q);
+  assert.ok(q.size >= 21 + 8 && q.path.startsWith('M'));
+  assert.equal(makeQr('x'.repeat(3000)), null);
+});

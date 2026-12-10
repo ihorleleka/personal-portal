@@ -531,6 +531,18 @@
   max-width: 40rem;
   margin-top: 0.4rem;
 }
+.qr {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+  margin-top: 0.6rem;
+}
+.qr-code {
+  /* as large as the column allows: a room reads it from a projector */
+  width: min(100%, 32rem);
+  height: auto;
+  border: 2px solid var(--green);
+}
 .actions-warn {
   margin: 0.5rem 0 0;
   color: var(--fg-warn);

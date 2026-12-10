@@ -4,6 +4,8 @@
   // is selected in a read-only field with a "press Ctrl+C" hint (ruling R7).
   import { tick } from 'svelte';
   import type { ActionsCopy } from '../../data/forge.ts';
+  import { makeQr } from '../../forge/qr.ts';
+  import type { Qr } from '../../forge/qr.ts';
   import { copyText } from '../../scripts/forge/actions.ts';
   import type { DownloadKind } from '../../scripts/forge/actions.ts';
 
@@ -27,6 +29,27 @@
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
   let failed = $state(false);
+
+  /** QR panel: null = closed; 'big' = the setup does not fit in a QR code. */
+  let qr: Qr | 'big' | null = $state(null);
+
+  async function toggleQr() {
+    if (qr) {
+      qr = null;
+      return;
+    }
+    status = '';
+    failed = false;
+    try {
+      const r = await onshare();
+      stale = r.stale;
+      longChars = 0;
+      qr = makeQr(r.url) ?? 'big';
+    } catch {
+      failed = true;
+      status = copy.shareFailed;
+    }
+  }
 
   async function share() {
     // clear first so a repeated message is announced again
@@ -68,6 +91,7 @@
   <h2 class="visually-hidden" id="{id}-title">{copy.title}</h2>
   <div class="actions-row">
     <button type="button" class="act act--primary" onclick={share}>{copy.copyLink}</button>
+    <button type="button" class="act" aria-expanded={!!qr} onclick={toggleQr}>{qr ? copy.hideQr : copy.showQr}</button>
     <button
       type="button"
       class="act"
@@ -95,6 +119,20 @@
   {/if}
 
   <p class="actions-status" class:actions-status--error={failed} role="status">{status}</p>
+
+  {#if qr}
+    <div class="qr">
+      {#if qr === 'big'}
+        <p class="actions-warn">{copy.qrTooLarge}</p>
+      {:else}
+        <svg class="qr-code" viewBox="0 0 {qr.size} {qr.size}" role="img" aria-label={copy.qrLabel} shape-rendering="crispEdges">
+          <rect width={qr.size} height={qr.size} fill="#fff" />
+          <path d={qr.path} fill="#000" />
+        </svg>
+        <p class="field-hint">{copy.qrHint}</p>
+      {/if}
+    </div>
+  {/if}
 
   {#if fallbackUrl}
     <div class="field actions-fallback">
