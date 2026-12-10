@@ -18,6 +18,7 @@ const t = loc.title;
   style={`--x:${loc.x};--w:${loc.w}`}
   aria-labelledby={labelledby}
 >
+  <div class="loc-stage">
   <div class="loc-scene" aria-hidden="true">
     <svg viewBox={`0 0 ${loc.w} 180`} preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" focusable="false">
       <g class="pc-bg">
@@ -28,6 +29,8 @@ const t = loc.title;
       </g>
       <Fragment set:html={loc.svg} />
     </svg>
+  </div>
+  <div class="loc-overlay"><slot name="overlay" /></div>
   </div>
   <div class="loc-title" style={`--bx:${t.x};--by:${t.y};--bw:${t.w};--bh:${t.h}`}>
     <slot name="title" />

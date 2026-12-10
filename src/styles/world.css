@@ -569,6 +569,45 @@ html.world-on .pc-only {
   display: none;
 }
 
+/* Links and pads laid over the scene art (the social links on the last
+   building, the Forge pads). Postcards map the scene's logical px through the
+   crop of the art: phones show 288 logical px of it, centred (16:10 box). */
+.loc-stage {
+  position: relative;
+  container-type: inline-size;
+}
+
+.loc-overlay {
+  position: absolute;
+  inset: var(--border);
+  pointer-events: none;
+  --vis: var(--w);
+  --off: 0;
+  --u: calc((100cqw - 2 * var(--border)) / var(--vis));
+}
+
+@media (max-width: 48rem) {
+  .loc-overlay {
+    --vis: 288;
+    --off: calc((var(--w) - 288) / 2);
+  }
+}
+
+/* nothing spills past the art's frame in postcards */
+html:not(.world-on) .loc-overlay {
+  overflow: hidden;
+}
+
+html:not(.world-on) .loc-overlay > a {
+  position: absolute;
+  left: calc((var(--bx) - var(--off)) / var(--vis) * 100%);
+  top: calc(var(--by) / 180 * 100%);
+  width: calc(var(--bw) / var(--vis) * 100%);
+  height: calc(var(--bh) / 180 * 100%);
+  margin: 0;
+  pointer-events: auto;
+}
+
 /* Overlays placed in logical coordinates of their location */
 html.world-on .loc-title,
 html.world-on .spot,
@@ -580,6 +619,15 @@ html.world-on .pad-link {
   width: calc(var(--bw) / var(--w) * 100%);
   height: calc(var(--bh) / 180 * 100%);
   margin: 0;
+}
+
+html.world-on .loc-stage {
+  display: contents;
+}
+
+html.world-on .loc-overlay {
+  inset: 0;
+  --u: calc(var(--s) * 1px);
 }
 
 html.world-on .loc-items {
@@ -771,7 +819,9 @@ html.world-on .spot:focus-visible {
 }
 
 /* Exit neon links */
-html.world-on .neon-link {
+/* The overlay holds the social links and the Forge pads, laid over the art
+   in both modes (world: the whole scene; postcard: see the overlay rules) */
+.loc-overlay .neon-link {
   display: grid;
   place-items: center;
   padding: 0;
@@ -784,14 +834,14 @@ html.world-on .neon-link {
     3px 3px 0 #000;
 }
 
-html.world-on .neon-link:hover,
-html.world-on .neon-link:focus-visible {
+html.world-on .loc-overlay .neon-link:hover,
+.loc-overlay .neon-link:focus-visible {
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
 }
 
 /* Teleport pad: the label floats above the pad, the beam rises from it */
-html.world-on .pad-link {
+.loc-overlay .pad-link {
   display: grid;
   align-content: start;
   justify-items: center;
@@ -802,7 +852,7 @@ html.world-on .pad-link {
   color: var(--cyan);
 }
 
-html.world-on .pad-label {
+.loc-overlay .pad-label {
   position: relative;
   z-index: 1;
   margin-top: calc(var(--u) * 1);
@@ -815,23 +865,23 @@ html.world-on .pad-label {
   text-align: center;
 }
 
-html.world-on .pad-link:hover,
-html.world-on .pad-link:focus-visible {
+.loc-overlay .pad-link:hover,
+.loc-overlay .pad-link:focus-visible {
   background: none;
   color: var(--green);
 }
 
-html.world-on .pad-link:hover .pad-label,
-html.world-on .pad-link:focus-visible .pad-label {
+.loc-overlay .pad-link:hover .pad-label,
+.loc-overlay .pad-link:focus-visible .pad-label {
   background: rgba(22, 15, 38, 0.95);
   box-shadow: 0 0 14px rgba(57, 255, 136, 0.45);
 }
 
-html.world-on .pad-link:focus-visible {
+.loc-overlay .pad-link:focus-visible {
   outline: none;
 }
 
-html.world-on .pad-link:focus-visible .pad-label {
+.loc-overlay .pad-link:focus-visible .pad-label {
   outline: var(--border-thin) solid var(--green);
   outline-offset: 3px;
 }

@@ -127,6 +127,7 @@ const pickMode = await inlineScript(
           <p class="hint" aria-hidden="true">Scroll or press <Fragment set:html={keyLeft} /> <Fragment set:html={keyRight} /> to explore <Fragment set:html={play} /></p>
         </div>
         <a
+          slot="overlay"
           class="pad-link"
           href="/forge/"
           data-teleport
@@ -202,6 +203,7 @@ const pickMode = await inlineScript(
           const b = L.links!.spots[i]!;
           return (
             <a
+              slot="overlay"
               class:list={['neon-link', i === 0 ? 'neon-link--green' : 'neon-link--purple']}
               href={s.href}
               target="_blank"
@@ -211,6 +213,7 @@ const pickMode = await inlineScript(
           );
         })}
         <a
+          slot="overlay"
           class="pad-link"
           href="/forge/"
           data-teleport

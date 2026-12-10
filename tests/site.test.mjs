@@ -670,6 +670,41 @@ test('the exit has a second teleport pad under the green down-arrow sign', () =>
   assert.ok(scene && /<g class="pad"[^>]*>\s*<path/.test(scene[1]), 'exit pad art must sit on its own <g class="pad"> layer');
 });
 
+// --- Links and pads on the art itself (phones keep them tappable on the scene) ---
+
+const overlayOf = (id) => {
+  const m = /<div class="loc-overlay">([\s\S]*?)<\/div>\s*<\/div>\s*<div class="loc-title"/.exec(section(id));
+  assert.ok(m, `#${id} needs a .loc-overlay beside its scene`);
+  return m[1];
+};
+
+test('the exit building carries the social links and a Forge pad as real links over the art', () => {
+  const overlay = overlayOf('links');
+  for (const href of ['https://github.com/ihorleleka', 'https://www.linkedin.com/in/ihorleleka', '/forge/']) {
+    assert.ok(overlay.includes(`href="${href}"`), `${href} must be in the exit overlay`);
+  }
+  assert.doesNotMatch(section('links'), /<div class="loc-items">[\s\S]*href="https:\/\/github/, 'social links must not also sit in the item list');
+  // the overlay is not inside the aria-hidden scene: the links stay available to assistive tech
+  assert.doesNotMatch(section('links'), /aria-hidden="true">(?:(?!<\/div>)[\s\S])*<a\b/);
+});
+
+test('the Lab pad is a real link over the art too', () => {
+  assert.ok(overlayOf('hero').includes('href="/forge/"'), 'Lab pad must be in the Lab overlay');
+});
+
+test('postcard overlay maps scene coordinates through the phone crop', () => {
+  const css = allCss();
+  // phones show 288 of the scene's logical px, centred (aspect 16:10)
+  assert.match(css, /\.loc-overlay\s*\{[^}]*--vis:\s*var\(--w\)/, 'wide postcards show the whole scene');
+  const phone = allMediaBodies(css, 'max-width:\\s*48rem|width\\s*<=\\s*48rem');
+  assert.match(phone, /\.loc-overlay\s*\{[^}]*--vis:\s*288/, 'phones show 288 logical px');
+  assert.match(phone, /--off:\s*calc\(\(var\(--w\)\s*-\s*288\)\s*\/\s*2\)/, 'phones skip half of the cropped width');
+  const placed = /html:not\(\.world-on\)\s+\.loc-overlay\s*>\s*a\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(placed, /position:\s*absolute/, 'overlay links are placed over the art');
+  assert.match(placed, /pointer-events:\s*auto/, 'overlay links take taps');
+  assert.match(placed, /left:\s*calc\(\(var\(--bx\)\s*-\s*var\(--off\)\)/, 'left accounts for the crop');
+});
+
 test('teleport beam runs only with motion allowed', () => {
   const css = allCss();
   const motion = allMediaBodies(css, 'prefers-reduced-motion:\\s*no-preference');
