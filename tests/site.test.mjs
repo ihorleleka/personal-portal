@@ -264,6 +264,15 @@ test('generalist message', () => {
   assert.match(about, /production/i);
 });
 
+test('the UK work base leads and Valencia reads as temporary', () => {
+  const about = section('about');
+  assert.match(about, /<dt[^>]*>Works for<\/dt>\s*<dd[^>]*>UK-based teams<\/dd>/);
+  assert.match(about, /<dt[^>]*>Working from<\/dt>\s*<dd[^>]*>Valencia, Spain \(for now\)<\/dd>/);
+  assert.doesNotMatch(about, /Home base/);
+  assert.doesNotMatch(html, /homeLocation/);
+  assert.match(readFileSync(join('dist', 'llms.txt'), 'utf8'), /Works for UK-based teams, currently from Valencia, Spain\./);
+});
+
 test('player card shows the four working traits and the hands-on message', () => {
   const about = section('about');
   for (const t of ['Pragmatic', 'Hard-working', 'Curious', 'Fast-moving']) {

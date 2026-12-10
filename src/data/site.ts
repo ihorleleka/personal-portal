@@ -4,14 +4,18 @@ export const profile: {
   name: string;
   handle: string;
   role: string;
+  /** Where Ihor works from at the moment: temporary, not a home base. */
   location: string;
+  /** Who the work is for: the UK, whatever the current location. */
+  worksFor: string;
   tagline: string;
   about: string[];
 } = {
   name: 'Ihor Leleka',
   handle: 'ihorleleka',
   role: 'Solutions Architect · agentic systems, distributed platforms & .NET',
-  location: 'Valencia, Spain',
+  location: 'Valencia, Spain (for now)',
+  worksFor: 'UK-based teams',
   tagline: 'I build agentic systems and distributed platforms hands-on, and I stay with every one until it runs reliably in production.',
   about: [
     "Nothing I build is hands-off. I write the code, read the logs, sit in the workshops and stay accountable after release, so every project here has my fingerprints on every layer. I care how it feels to the people who use it and the people who run it, not only whether the build is green.",
