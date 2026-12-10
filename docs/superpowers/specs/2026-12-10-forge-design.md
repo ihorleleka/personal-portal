@@ -162,7 +162,7 @@ this page; ambient pixel details at the edges only.
   name: enterprise-project
   repositories:
     - name: backend
-      path: ./backend
+      path: backend
       apm:            # an apm.yml document, verbatim
         name: backend
         version: 1.0.0
