@@ -6,7 +6,7 @@
   import { createStore, lintIssues } from '../../scripts/forge/store.ts';
   import type { Origin, State } from '../../scripts/forge/store.ts';
   import type { EditorHandle } from '../../scripts/forge/editor.ts';
-  import { loadDraft, saveDraft } from '../../scripts/forge/storage.ts';
+  import { clearDraftText, loadDraft, loadDraftText, saveDraft, saveDraftText } from '../../scripts/forge/storage.ts';
   import { downloadFile, openLink, plural, replaceNeedsConfirm, saveFile, shareFragment } from '../../scripts/forge/actions.ts';
   import type { DownloadKind } from '../../scripts/forge/actions.ts';
   import { assembleBundle, manifestView, newBundle, splitBundle } from '../../forge/yaml-io.ts';
@@ -81,10 +81,14 @@
     saveTimer = setTimeout(save, 500);
   }
 
+  /** The draft keeps the last parsed bundle; YAML that does not parse yet is kept beside it, for its repo. */
   function save() {
     clearTimeout(saveTimer);
     saveTimer = undefined;
-    saveDraft(assembleBundle(store.get().bundle));
+    const { bundle, selected, textIssues } = store.get();
+    saveDraft(assembleBundle(bundle));
+    if (textIssues.length) saveDraftText(selected, editorText);
+    else clearDraftText();
   }
 
   /** Applies typed text still waiting for its debounce, before any other change to the store. */
@@ -108,7 +112,8 @@
   function onEditorReady(h: EditorHandle | null) {
     editor = h;
     if (!h) return;
-    const t = currentDoc().toString();
+    // unparsed text (restored from storage) stays as typed; otherwise show the document
+    const t = store.get().textIssues.length ? editorText : currentDoc().toString();
     h.resetText(t);
     editorText = t;
     shownDoc = currentDoc();
@@ -196,6 +201,7 @@
 
   async function load(b: Bundle) {
     store.setBundle(b, 'load');
+    clearDraftText();
     clearLinkHash();
     opened = true;
     await tick();
@@ -238,6 +244,15 @@
       const { bundle } = splitBundle(draft);
       if (bundle && bundle.repos.length) store.setBundle(bundle, 'load');
     }
+    // YAML that did not parse when the page was left: back into the editor, with its error banner
+    const unparsed = loadDraftText();
+    if (unparsed && unparsed.repo < store.get().bundle.repos.length) {
+      store.select(unparsed.repo);
+      editorText = unparsed.text;
+      store.replaceText(unparsed.text);
+      if (store.get().textIssues.length) view = 'yaml';
+      else clearDraftText();
+    } else if (unparsed) clearDraftText();
     openFromHash();
     addEventListener('hashchange', openFromHash);
 
