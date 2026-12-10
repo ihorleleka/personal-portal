@@ -70,6 +70,7 @@ export const forge = {
     skills: 'Skills (comma-separated)',
     localPath: 'Local path',
     localPlaceholder: './packages/my-rules',
+    localHint: 'Only for folders already in this repository: the bundle carries apm.yml, not the folder\'s files. To share a skill, push it to git and use Shorthand: owner/repo/path#v1.0.0.',
     mcp: 'MCP servers',
     mcpHint: 'Registry servers by name, or your own server with its command or URL.',
     noMcp: 'No MCP servers yet.',
@@ -103,7 +104,7 @@ export const forge = {
     targets: 'Targets:',
     noTargets: 'none',
     flagsTitle: 'Check these before you install',
-    noFlags: 'Nothing flagged in dependencies or devDependencies: no commands, plain http://, literal secrets or unpinned packages.',
+    noFlags: 'Nothing flagged in dependencies or devDependencies: no commands, plain http://, literal secrets, local folders or unpinned packages.',
     noErrors: 'No errors.',
     errors: ['{n} error', '{n} errors'],
     errorsHelp: 'apm.yml and .zip downloads are off until they are fixed.',
@@ -122,6 +123,7 @@ export const forge = {
     dev: '(dev)',
     unreadable: 'Could not read this manifest safely (too many YAML aliases or a broken reference). Inspect the YAML before you install it.',
     credentials: 'has a user name or password written into its URL',
+    localPath: 'is a folder, not part of this bundle',
   },
   /** Plain-spoken risk flags: what each one means for the person installing. */
   flags: {
@@ -140,6 +142,10 @@ export const forge = {
     'insecure-source': {
       title: 'Plain http://',
       text: 'Fetched without encryption, so anyone on the network path can change what you get.',
+    },
+    'local-path': {
+      title: 'Local folder',
+      text: 'The bundle and the link carry apm.yml only, not the files in this folder. The install only works where the folder already exists in the repository. To share it, push it to git and add it as owner/repo/path#ref.',
     },
     unpinned: {
       title: 'Not pinned',

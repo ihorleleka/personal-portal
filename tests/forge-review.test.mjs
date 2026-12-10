@@ -31,6 +31,21 @@ test('possible secrets', () => {
   assert.ok(!kinds(mcp("      headers:\n        Authorization: 'Bearer ${T}'\n")).includes('possible-secret'));
 });
 
+test('local-path packages are flagged as not travelling with the bundle', () => {
+  const r = reviewBundle(bundleOf(`${base}dependencies:\n  apm:\n    - path: ./packages/my-rules\n`));
+  const f = r.flags.find((x) => x.kind === 'local-path');
+  assert.ok(f && f.label.includes('./packages/my-rules'), JSON.stringify(r.flags));
+  assert.ok(!r.flags.some((x) => x.kind === 'unpinned'), 'a local folder has nothing to pin');
+  // string form and devDependencies too
+  const s = reviewBundle(bundleOf(`${base}devDependencies:\n  apm:\n    - ./tools/skill\n`));
+  const g = s.flags.find((x) => x.kind === 'local-path');
+  assert.ok(g && g.label.includes('./tools/skill') && g.label.includes('(dev)'), JSON.stringify(s.flags));
+  assert.ok(!s.flags.some((x) => x.kind === 'unpinned'), JSON.stringify(s.flags));
+  // git packages with a subfolder are not local
+  assert.ok(!kinds('dependencies:\n  apm:\n    - git: https://h.example/a.git\n      path: skills/x\n      ref: v1\n').includes('local-path'));
+  assert.ok(!kinds('dependencies:\n  apm:\n    - acme/x/skills/y#v1\n').includes('local-path'));
+});
+
 test('insecure http sources', () => {
   assert.ok(kinds('dependencies:\n  apm:\n    - git: http://h.example/a.git\n      ref: v1\n').includes('insecure-source'));
   assert.ok(kinds('dependencies:\n  mcp:\n    - name: s\n      registry: false\n      transport: http\n      url: http://x.example\n').includes('insecure-source'));

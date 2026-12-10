@@ -5,7 +5,7 @@ import type { PackageEntry } from './types.ts';
 import { validateBundle } from './validate.ts';
 import { forge } from '../data/forge.ts';
 
-export type FlagKind = 'unreadable' | 'runs-command' | 'possible-secret' | 'insecure-source' | 'unpinned';
+export type FlagKind = 'unreadable' | 'runs-command' | 'possible-secret' | 'insecure-source' | 'local-path' | 'unpinned';
 export interface Flag { repo: number; kind: FlagKind; label: string }
 /** One package as the review lists it: shorthand as written, git with its ref (if any), or a local path. */
 export type PackageItem =
@@ -46,6 +46,8 @@ export function reviewItems(b: Bundle): RepoItems[] {
   });
 }
 
+/** A package string that names a folder on disk (`./x`, `../x`, `/x`, `~/x`, `C:\\x`), not a git source. */
+const isLocalSpec = (s: string) => /^\s*(\.{1,2}[\\/]|[\\/]|~|[a-z]:[\\/])/i.test(s);
 const insecure = (s: unknown) => typeof s === 'string' && /^\s*http:\/\//i.test(s);
 const show = (v: unknown): string => (typeof v === 'string' ? v : v === undefined ? '(none)' : JSON.stringify(v));
 /** Safe only when empty or a `${VAR}` reference, optionally after an auth scheme prefix such as `Bearer `. Anything else (any type) is possibly literal. */
@@ -107,7 +109,9 @@ export function reviewBundle(b: Bundle): Review {
     for (const block of BLOCKS) {
       const dev = block === 'devDependencies' ? ` ${copy.dev}` : '';
       for (const p of listAt(root, block, 'apm')) {
-        if (typeof p === 'string') {
+        if (typeof p === 'string' && isLocalSpec(p)) {
+          add('local-path', `Local package ${p}${dev} ${copy.localPath}`);
+        } else if (typeof p === 'string') {
           const spec = redact(p);
           if (insecure(p)) add('insecure-source', `Package ${spec}${dev} is fetched over http://`);
           if (hasCredentials(p)) add('possible-secret', `Package ${spec}${dev} ${copy.credentials}`);
@@ -117,6 +121,8 @@ export function reviewBundle(b: Bundle): Review {
           if (insecure(p.git)) add('insecure-source', `Git source ${git}${dev} uses http://`);
           if (hasCredentials(p.git)) add('possible-secret', `Git source ${git}${dev} ${copy.credentials}`);
           if (p.ref === undefined || p.ref === null || p.ref === '') add('unpinned', `Git package ${git}${dev} has no ref pin`);
+        } else if (isObj(p) && p.path !== undefined && p.id === undefined && p.registry === undefined) {
+          add('local-path', `Local package ${show(p.path)}${dev} ${copy.localPath}`);
         }
       }
       for (const m of listAt(root, block, 'mcp')) {

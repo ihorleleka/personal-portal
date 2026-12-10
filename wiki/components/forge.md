@@ -49,7 +49,7 @@ stay authoritative and APM does the installing. Fully static, no network.
 - Clipboard writes fall back to selecting the text with a "press Ctrl/Cmd+C"
   message when the Clipboard API fails.
 - Review flags (unreadable, runs a command, possible secret, insecure source,
-  unpinned) are computed from the raw YAML of both `dependencies` and
+  local folder, unpinned) are computed from the raw YAML of both `dependencies` and
   `devDependencies` with aliases and merge keys resolved (re-parsed with
   `merge: true`, because APM's YAML 1.1 loader honours `<<`, then
   `toJS({ maxAliasCount: 100 })`), not the form view, so no entry shape, block,

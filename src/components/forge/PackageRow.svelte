@@ -109,8 +109,9 @@
       {:else if entry.kind === 'local'}
         <div class="field field--wide">
           <label for="{uid}-local">{copy.localPath}</label>
-          <input id="{uid}-local" type="text" aria-describedby={errId} aria-invalid={messages.length > 0} autocomplete="off" spellcheck="false" placeholder={copy.localPlaceholder}
+          <input id="{uid}-local" type="text" aria-describedby={[`${uid}-local-hint`, errId].filter(Boolean).join(' ')} aria-invalid={messages.length > 0} autocomplete="off" spellcheck="false" placeholder={copy.localPlaceholder}
             value={entry.path} oninput={(e) => setKey('path', e.currentTarget.value, true)} />
+          <p class="field-hint" id="{uid}-local-hint">{copy.localHint}</p>
         </div>
       {/if}
     </div>
