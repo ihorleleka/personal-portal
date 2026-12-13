@@ -4,7 +4,7 @@ import { assembleBundle, newBundle } from '@agent-bundler/core';
 import { loadEntry, loadIndex } from '../src/scripts/forge/storage.ts';
 import {
   loadLibrary, uniqueName, createBundle, renameBundle, duplicateBundle, deleteBundle,
-  switchBundle, saveActive, readActive,
+  switchBundle, saveActive, readActive, linkKey, findSaved, findRelated, addLink, replaceBundle,
 } from '../src/scripts/forge/library.ts';
 
 const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -207,4 +207,49 @@ test('library: a second tab does not overwrite the first tab\'s additions, renam
   const kept = saveActive({ ...after, active: tab2.active }, { yaml: 'still tab 1' });
   assert.deepEqual(names(kept), ['Renamed in tab 2']);
   assert.equal(gone.items.length, 1);
+});
+
+test('linkKey: stable for the same link, different for different links, short', () => {
+  const a = '#b=1.' + 'x'.repeat(50000);
+  assert.equal(linkKey(a), linkKey(a));
+  assert.notEqual(linkKey(a), linkKey(a + 'y'));
+  assert.notEqual(linkKey('#b=1.abc'), linkKey('#b=1.abd'));
+  assert.ok(linkKey(a).length <= 24);
+});
+
+test('findSaved: a link opens the saved bundle that holds exactly its content, and a stale one does not', () => {
+  setStorage(memory());
+  const lib0 = loadLibrary();
+  const saved = createBundle(lib0, 'team-starter', { yaml: 'sample: yaml\n' }, linkKey('#b=1.sample'));
+  assert.equal(findSaved(saved.lib, 'sample: yaml\n'), saved.id);
+  const edited = saveActive(saved.lib, { yaml: 'edited: yaml\n' });
+  assert.equal(findSaved(edited, 'edited: yaml\n'), saved.id, 'the updated link still points at the saved setup');
+  assert.equal(findSaved(edited, 'sample: yaml\n'), null, 'the stale link no longer matches');
+  assert.equal(findSaved(edited, 'nope'), null);
+});
+
+test('findRelated and addLink: a stale link is still tied to the setup it came from, and Share links are remembered', () => {
+  setStorage(memory());
+  const lib0 = loadLibrary();
+  const saved = createBundle(lib0, 'team-starter', { yaml: 'a' }, linkKey('#b=1.first'));
+  assert.equal(findRelated(saved.lib, linkKey('#b=1.first')), saved.id);
+  assert.equal(findRelated(saved.lib, linkKey('#b=1.other')), null);
+  const shared = addLink(saved.lib, saved.id, linkKey('#b=1.second'));
+  assert.equal(findRelated(shared, linkKey('#b=1.second')), saved.id);
+  assert.deepEqual(loadIndex().items.find((i) => i.id === saved.id).links, [linkKey('#b=1.first'), linkKey('#b=1.second')]);
+  assert.deepEqual(addLink(shared, saved.id, linkKey('#b=1.second')).items.find((i) => i.id === saved.id).links.length, 2, 'no duplicates');
+  const many = Array.from({ length: 40 }, (_, i) => `k${i}`).reduce((l, k) => addLink(l, saved.id, k), shared);
+  assert.ok(many.items.find((i) => i.id === saved.id).links.length <= 20, 'the list stays small');
+});
+
+test('replaceBundle: overwrites the entry, keeps its name, remembers the link and makes it active', () => {
+  setStorage(memory());
+  const lib0 = loadLibrary();
+  const saved = createBundle(lib0, 'team-starter', { yaml: 'new work' }, 'k1');
+  const other = createBundle(saved.lib, 'Other', { yaml: 'o' });
+  const replaced = replaceBundle(other.lib, saved.id, { yaml: 'older state' }, 'k2');
+  assert.equal(replaced.active, saved.id);
+  assert.equal(readActive(replaced).yaml, 'older state');
+  assert.deepEqual(names(replaced), ['My bundle', 'team-starter', 'Other']);
+  assert.equal(findRelated(replaced, 'k2'), saved.id);
 });

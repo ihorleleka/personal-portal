@@ -10,7 +10,8 @@ const LEGACY_DRAFT_TEXT = 'forge:draft-text';
 const OS = 'forge:os';
 const OSES: readonly string[] = ['mac', 'linux', 'windows'];
 
-export interface LibraryItem { id: string; name: string; updated: number }
+/** `links` are the keys (see `linkKey`) of share links this bundle was saved from or shared as: a stale one still leads back to it. */
+export interface LibraryItem { id: string; name: string; updated: number; links?: string[] }
 export interface LibraryIndex { active: string | null; items: LibraryItem[] }
 /** One saved bundle: the last parsed YAML, plus editor text that did not parse yet, with its repo index. */
 export interface EntryData { yaml: string; text?: { repo: number; text: string } }
@@ -61,7 +62,10 @@ export function loadIndex(): LibraryIndex | null {
   if (!isObject(v) || !Array.isArray(v.items) || !(typeof v.active === 'string' || v.active === null)) return null;
   const items = v.items.filter(
     (i): i is LibraryItem => isObject(i) && typeof i.id === 'string' && typeof i.name === 'string' && typeof i.updated === 'number',
-  );
+  ).map((i) => {
+    const links = Array.isArray(i.links) ? i.links.filter((k): k is string => typeof k === 'string') : [];
+    return links.length ? { id: i.id, name: i.name, updated: i.updated, links } : { id: i.id, name: i.name, updated: i.updated };
+  });
   return { active: v.active, items };
 }
 

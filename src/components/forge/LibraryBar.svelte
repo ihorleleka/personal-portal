@@ -17,10 +17,13 @@
     onrename: (name: string) => void;
     onduplicate: () => void;
     ondelete: () => void;
+    /** The saved bundle an older link leads back to, while previewing one: the preview can replace it. */
+    replaceName: string | null;
     onsave: () => void;
+    onreplace: () => void;
     ondiscard: () => void;
   }
-  let { copy, items, active, previewName, idPrefix, onswitch, onnew, onrename, onduplicate, ondelete, onsave, ondiscard }: Props = $props();
+  let { copy, items, active, previewName, replaceName, idPrefix, onswitch, onnew, onrename, onduplicate, ondelete, onsave, onreplace, ondiscard }: Props = $props();
 
   const PREVIEW = '\u0000preview';
   const previewing = $derived(previewName !== null);
@@ -97,8 +100,11 @@
 
   {#if previewing}
     <div class="banner banner--preview" role="status">
-      <strong>{copy.previewBanner}</strong>
-      <button type="button" class="act act--primary" onclick={onsave}>{copy.previewSave}</button>
+      <strong>{replaceName === null ? copy.previewBanner : copy.previewStale.replace('{name}', replaceName)}</strong>
+      <button type="button" class="act act--primary" onclick={onsave}>{replaceName === null ? copy.previewSave : copy.previewSaveNew}</button>
+      {#if replaceName !== null}
+        <button type="button" class="act" onclick={onreplace}>{copy.previewReplace.replace('{name}', replaceName)}</button>
+      {/if}
       <button type="button" class="text-btn" onclick={ondiscard}>{copy.previewDiscard}</button>
     </div>
   {/if}

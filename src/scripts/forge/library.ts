@@ -44,11 +44,11 @@ export function uniqueName(items: LibraryItem[], base: string): string {
   for (let n = 2; ; n++) if (!taken.has(`${root} ${n}`)) return `${root} ${n}`;
 }
 
-function add(base: Library, name: string, data: EntryData): { lib: Library; id: string } {
+function add(base: Library, name: string, data: EntryData, link?: string): { lib: Library; id: string } {
   const lib = fresh(base);
   const id = crypto.randomUUID();
   writeEntry(id, data);
-  const next: Library = { active: id, items: [...lib.items, { id, name: uniqueName(lib.items, name), updated: Date.now() }] };
+  const next: Library = { active: id, items: [...lib.items, { id, name: uniqueName(lib.items, name), updated: Date.now(), ...(link ? { links: [link] } : {}) }] };
   saveIndex(next);
   return { lib: next, id };
 }
@@ -78,8 +78,54 @@ export function loadLibrary(): Library {
   return lib;
 }
 
-export function createBundle(lib: Library, name: string, data: EntryData): { lib: Library; id: string } {
-  return add(lib, name, data);
+/** `link` is the `linkKey` of the share link this bundle was saved from, if any. */
+export function createBundle(lib: Library, name: string, data: EntryData, link?: string): { lib: Library; id: string } {
+  return add(lib, name, data, link);
+}
+
+/** A short, stable key for a share link's fragment (two FNV-1a hashes, 64 bits), so the index need not hold the link. */
+export function linkKey(hash: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let i = 0; i < hash.length; i++) {
+    const c = hash.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c ^ (i & 0xff), 0x85ebca6b) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0') + hash.length.toString(16);
+}
+
+/** The saved bundle that holds exactly this content: a link to its current state opens it, a link to an older state does not. */
+export function findSaved(lib: Library, yaml: string): string | null {
+  return fresh(lib).items.find((i) => entry(i.id)?.yaml === yaml)?.id ?? null;
+}
+
+/** The saved bundle a (possibly stale) link was saved from or shared as, if any. */
+export function findRelated(lib: Library, key: string): string | null {
+  return fresh(lib).items.find((i) => i.links?.includes(key))?.id ?? null;
+}
+
+const MAX_LINKS = 20;
+
+/** Remembers a link for a bundle (the oldest are forgotten past a small limit). */
+export function addLink(base: Library, id: string, key: string): Library {
+  const lib = fresh(base);
+  const item = lib.items.find((i) => i.id === id);
+  if (!item || item.links?.includes(key)) return lib;
+  const links = [...(item.links ?? []), key].slice(-MAX_LINKS);
+  const next = { ...lib, items: lib.items.map((i) => (i.id === id ? { ...i, links } : i)) };
+  saveIndex(next);
+  return next;
+}
+
+/** Overwrites a saved bundle with another state of it (keeping its name), remembers the link, and makes it active. */
+export function replaceBundle(base: Library, id: string, data: EntryData, key: string): Library {
+  const lib = fresh(base);
+  if (!lib.items.some((i) => i.id === id)) return lib;
+  writeEntry(id, data);
+  const touched = { ...lib, active: id, items: lib.items.map((i) => (i.id === id ? { ...i, updated: Date.now() } : i)) };
+  saveIndex(touched);
+  return addLink(touched, id, key);
 }
 
 export function renameBundle(base: Library, id: string, name: string): Library {

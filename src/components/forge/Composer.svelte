@@ -7,7 +7,8 @@
   import type { Origin, State } from '../../scripts/forge/store.ts';
   import type { EditorHandle } from '../../scripts/forge/editor.ts';
   import {
-    createBundle, deleteBundle, duplicateBundle, loadLibrary, readActive, renameBundle, saveActive, switchBundle,
+    createBundle, deleteBundle, duplicateBundle, findRelated, findSaved, linkKey, loadLibrary, readActive, renameBundle,
+    replaceBundle, saveActive, switchBundle,
   } from '../../scripts/forge/library.ts';
   import type { EntryData, Library } from '../../scripts/forge/library.ts';
   import { downloadFile, openLink, plural, saveFile, shareFragment } from '../../scripts/forge/actions.ts';
@@ -183,6 +184,11 @@
   /** The name of the shared bundle being previewed (not saved), or null. */
   let previewName: string | null = $state(null);
   let previewDirty = false;
+  /** The `linkKey` of the link being previewed: saving the preview remembers it, so that link opens the saved bundle next time. */
+  let previewKey = '';
+  /** The saved bundle this (older) link was saved from: the preview may replace it. */
+  let replaceId: string | null = $state(null);
+  const replaceName = $derived(lib.items.find((i) => i.id === replaceId)?.name ?? null);
   /** What the shown bundle held when it was last loaded or saved. */
   let savedJson = '';
 
@@ -217,6 +223,7 @@
   function loadEntry(data: EntryData) {
     applyEntry(data);
     previewName = null;
+    replaceId = null;
     previewDirty = false;
     opened = false;
     clearLinkHash();
@@ -278,11 +285,30 @@
     flushText();
     const name = store.get().bundle.name.trim() || copy.sharedBundleName;
     const data = currentData();
-    lib = createBundle(lib, name, data).lib;
+    lib = createBundle(lib, name, data, previewKey).lib;
     savedJson = JSON.stringify(data);
     previewName = null;
+    replaceId = null;
     previewDirty = false;
     clearLinkHash();
+  }
+
+  /** Overwrites the saved bundle this older link came from with the previewed state, after asking. */
+  function replacePreview() {
+    const id = replaceId;
+    const name = replaceName;
+    if (!id || name === null) return;
+    openAsk({
+      title: copy.confirmReplaceTitle.replace('{name}', name),
+      text: copy.confirmReplaceText,
+      yes: copy.confirmReplaceYes,
+      no: copy.confirmReplaceNo,
+      run: () => {
+        flushText();
+        lib = replaceBundle(lib, id, currentData(), previewKey);
+        loadEntry(readActive(lib));
+      },
+    });
   }
 
   function discardPreview() {
@@ -322,6 +348,7 @@
     // a newer link replaces any question still open about an older one
     closeAsk();
     const seq = ++openSeq;
+    const key = linkKey(location.hash);
     const r = await openLink(location.hash);
     if (seq !== openSeq || r.kind === 'none') return; // a newer link won
     if (r.kind === 'error') {
@@ -330,19 +357,27 @@
       return;
     }
     linkError = '';
-    if (previewName !== null && previewDirty) {
-      const incoming = r.bundle;
-      openAsk({ title: copy.confirmDiscardTitle, text: copy.confirmDiscardText, yes: copy.confirmDiscardYes, no: copy.confirmDiscardNo, run: () => preview(incoming) });
+    // a link whose bundle is already in the library opens that saved bundle instead of offering to save it again
+    const saved = findSaved(lib, assembleBundle(r.bundle));
+    if (saved) {
+      switchTo(saved);
       return;
     }
-    preview(r.bundle);
+    if (previewName !== null && previewDirty) {
+      const incoming = r.bundle;
+      openAsk({ title: copy.confirmDiscardTitle, text: copy.confirmDiscardText, yes: copy.confirmDiscardYes, no: copy.confirmDiscardNo, run: () => preview(incoming, key) });
+      return;
+    }
+    preview(r.bundle, key);
   }
 
   /** A shared bundle opens as a preview: it takes the editor, but is never saved unless the user says so. */
-  async function preview(b: Bundle) {
+  async function preview(b: Bundle, key: string) {
     commitActive(); // the saved bundle (typed or unparsed YAML included) is stored before the preview takes the editor
     applyEntry({ yaml: assembleBundle(b) });
     previewName = b.name.trim() || copy.sharedBundleName;
+    previewKey = key;
+    replaceId = findRelated(lib, key);
     previewDirty = false;
     opened = true;
     await tick();
@@ -400,6 +435,7 @@
     items={lib.items}
     active={lib.active}
     {previewName}
+    {replaceName}
     idPrefix={uid}
     onswitch={switchTo}
     onnew={addBundle}
@@ -407,6 +443,7 @@
     onduplicate={duplicateActive}
     ondelete={deleteActive}
     onsave={savePreview}
+    onreplace={replacePreview}
     ondiscard={discardPreview}
   />
 
