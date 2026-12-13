@@ -9,5 +9,8 @@
     "directory": "./dist",
     // Unknown paths serve dist/404.html with a 404 status
     "not_found_handling": "404-page"
-  }
+  },
+  // Non-production branches deploy with `wrangler preview`, which needs this
+  // block (it may stay empty: assets and settings above apply to previews).
+  "previews": {}
 }

@@ -29,7 +29,8 @@ You set up, change or debug the production deployment of ihorleleka.dev, or the 
    project name in the dashboard. `public/_headers` sets security and cache
    headers. Set `NODE_VERSION=24` only if the build ignores `.nvmrc`.
 3. Every push to the production branch redeploys; other branches get preview
-   versions.
+   versions through `wrangler preview`, which fails ("missing a `previews`
+   block") unless `wrangler.jsonc` has a `previews` block (empty is fine).
 4. Custom domain: the domain is on Cloudflare Registrar, so add it under the
    Worker's Domains & Routes; DNS and TLS are created automatically.
    Optionally add `www` and redirect it to the apex.
