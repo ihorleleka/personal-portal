@@ -36,7 +36,7 @@ breakpoints that pick a mode.
   open detail popover keep the browser's own arrow-key behaviour.
 - All art is drawn in code at build time; the only client script on the home
   page is the world script (camera and party).
-- The Forge (the `/forge/` page, built with Agent Bundler) is a second page outside the world, reached by the
+- The Forge (the `/forge/` hub and the Agent Bundler page, `/forge/agent-bundler/`) is a second set of pages outside the world, reached by the
   two teleport pads (in the Lab, and at the exit under the green down-arrow
   sign) and the nav link. The world script only handles `/#` anchors (a pad
   link is a plain link that plays a beam in world mode and then navigates);

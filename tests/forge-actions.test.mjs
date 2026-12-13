@@ -121,7 +121,16 @@ test('commandLongChars: the command length when the link is long or the command 
 });
 
 test('cliCommand quotes the share link and defaults to the production base', () => {
-  assert.equal(cliCommand('b=1.abc'), 'npx @ihorleleka/agent-bundler@latest apply "https://ihorleleka.dev/forge/#b=1.abc"');
+  assert.equal(cliCommand('b=1.abc'), 'npx @ihorleleka/agent-bundler@latest apply "https://ihorleleka.dev/forge/agent-bundler/#b=1.abc"');
+  assert.equal(cliCommand('#b=1.x'), 'npx @ihorleleka/agent-bundler@latest apply "https://ihorleleka.dev/forge/agent-bundler/#b=1.x"');
   assert.equal(cliCommand('b=1.abc', 'http://localhost:4321/forge/'), 'npx @ihorleleka/agent-bundler@latest apply "http://localhost:4321/forge/#b=1.abc"');
   assert.equal(cliCommand('#b=1.abc'), cliCommand('b=1.abc'));
+});
+
+test('cliCommand appends --trust-all after the quoted link only when asked', () => {
+  const trusted = cliCommand('b=1.x', undefined, { trustAll: true });
+  assert.ok(trusted.endsWith('" --trust-all'), trusted);
+  assert.equal(trusted, `${cliCommand('b=1.x')} --trust-all`);
+  assert.equal(cliCommand('b=1.x', undefined, { trustAll: false }), cliCommand('b=1.x'));
+  assert.equal(cliCommand('b=1.x', undefined, {}), cliCommand('b=1.x'));
 });

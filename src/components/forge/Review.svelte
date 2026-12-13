@@ -20,7 +20,7 @@
   }
   let { copy, flags, review, extraErrors, repoNames, opened, id }: Props = $props();
 
-  const KINDS: FlagKind[] = ['unreadable', 'runs-command', 'possible-secret', 'insecure-source', 'local-path', 'unpinned', 'pre-approved'];
+  const KINDS: FlagKind[] = ['unreadable', 'runs-command', 'lifecycle', 'possible-secret', 'insecure-source', 'local-path', 'unpinned', 'pre-approved'];
   const errors = $derived(review.errors + extraErrors);
   const groups = $derived(
     KINDS.map((kind) => ({ kind, items: review.flags.filter((f) => f.kind === kind) })).filter((g) => g.items.length),

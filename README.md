@@ -13,7 +13,7 @@ A visual composer for AI coding-agent setups, built on Microsoft's [APM (Agent P
 - **Review before you install.** A plain-words panel shows the commands a setup runs, literal secrets, plain `http://` sources, local folders and unpinned versions.
 - **Runs entirely in your browser.** Nothing is uploaded or tracked.
 
-[Try a sample two-repo setup](https://ihorleleka.dev/forge/#b=1.rZC7bsMwDEV3fwWBzE7T1VvGbgUKdGck2hasB0HSbj-_iF-I0aEoEE3SJXXJe9T1lPCTREPJDbxWGRM1YISpVkMxkkqIiwYrEkibCqCGpemGbqDsKwAARuuPCnJq5gvACa4dZQMlGxnaImA9wfX9DZRkCo7Wvt-2ANO-2vlyvqyiJ3US2ObCR49CHnAeIWMkBcwedAgx6j5tdZ2TrS6G0pHptuU9mIs4enoUiqfvw5tDLLbvwZQ9ZbeSWc5D8uVTCk6KltZekFOtmDhSzegG7Og0bcE2rK2UbEeuB-lPsF90A2Q-QD04PI_qfdR_iY6iRZ4P8Ac). It's early: ideas, issues and pull requests are welcome.
+[Try a sample two-repo setup](https://ihorleleka.dev/forge/agent-bundler/#b=1.rZC7bsMwDEV3fwWBzE7T1VvGbgUKdGck2hasB0HSbj-_iF-I0aEoEE3SJXXJe9T1lPCTREPJDbxWGRM1YISpVkMxkkqIiwYrEkibCqCGpemGbqDsKwAARuuPCnJq5gvACa4dZQMlGxnaImA9wfX9DZRkCo7Wvt-2ANO-2vlyvqyiJ3US2ObCR49CHnAeIWMkBcwedAgx6j5tdZ2TrS6G0pHptuU9mIs4enoUiqfvw5tDLLbvwZQ9ZbeSWc5D8uVTCk6KltZekFOtmDhSzegG7Og0bcE2rK2UbEeuB-lPsF90A2Q-QD04PI_qfdR_iY6iRZ4P8Ac). It's early: ideas, issues and pull requests are welcome.
 
 ## How it's built
 

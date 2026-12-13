@@ -729,6 +729,7 @@
 
 .forge input[type='text'],
 .forge input[type='url'],
+.forge input[type='number'],
 .forge select,
 .forge textarea {
   width: 100%;
@@ -1179,4 +1180,130 @@ html.motion-off .forge *::after {
 .guide-docs--apm {
   margin-top: 0.4rem;
   color: var(--muted);
+}
+
+/* ---- hub (/forge/): product cards and quick samples ------------------------ */
+
+.forge-hub .forge-section {
+  max-width: var(--max-width);
+}
+.products,
+.sample-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+.product {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--fg-line);
+  border-top: 3px solid var(--green);
+  border-radius: var(--fg-radius);
+  background: var(--panel);
+}
+.product-name {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-pixel);
+  font-size: 0.9rem;
+  color: var(--green);
+}
+.product-tagline {
+  margin: 0 0 0.5rem;
+  color: var(--cyan);
+}
+.product-text {
+  margin: 0 0 0.9rem;
+  color: var(--muted);
+}
+.product-links,
+.sample-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+}
+.samples {
+  margin: 0.9rem 0 0 1rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--fg-line);
+}
+.samples-title {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+}
+.samples-intro {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+.sample {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--fg-line);
+  border-top: 3px solid var(--cyan);
+  border-radius: var(--fg-radius);
+  background: var(--panel);
+}
+.sample-title {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+}
+.sample-text {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+}
+.sample-items {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+.sample-items div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+}
+.sample-items dt {
+  font-weight: 700;
+  color: var(--muted);
+}
+.sample-items dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sample-cmd {
+  margin-top: 0.75rem;
+}
+/* no copy button on the hub: select the text; long links wrap instead of scrolling */
+.sample-cmd pre {
+  padding-right: 1rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+@media (max-width: 30rem) {
+  .samples {
+    margin-left: 0;
+    padding-left: 0.6rem;
+  }
+}
+
+/* trust-all checkbox beside the install command */
+.trust-all {
+  margin-top: 0.6rem;
+}
+.trust-all label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 24px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.trust-all input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--green);
+}
+.actions .trust-all .field-hint {
+  margin-top: 0.15rem;
 }

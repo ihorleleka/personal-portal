@@ -41,9 +41,13 @@ export async function shareFragment(b: Bundle): Promise<{ hash: string; long: bo
   return { hash, long: hash.length > LINK_WARN_CHARS };
 }
 
-/** The terminal command that applies a share link; `fragment` is `b=1.…` (a leading `#` is tolerated). The link is quoted because `#` starts a comment in bash and zsh. */
-export function cliCommand(fragment: string, base = 'https://ihorleleka.dev/forge/'): string {
-  return `npx @ihorleleka/agent-bundler@latest apply "${base}#${fragment.replace(/^#/, '')}"`;
+/**
+ * The terminal command that applies a share link; `fragment` is `b=1.…` (a leading `#` is tolerated). The link is
+ * quoted because `#` starts a comment in bash and zsh. `trustAll` appends `--trust-all` (never part of the link).
+ */
+export function cliCommand(fragment: string, base = 'https://ihorleleka.dev/forge/agent-bundler/', opts: { trustAll?: boolean } = {}): string {
+  const cmd = `npx @ihorleleka/agent-bundler@latest apply "${base}#${fragment.replace(/^#/, '')}"`;
+  return opts.trustAll ? `${cmd} --trust-all` : cmd;
 }
 
 /**

@@ -89,7 +89,11 @@
   }
 
   // CLI command: made fresh from the current bundle on each press, then shown so it can be read.
-  let command = $state('');
+  /** The `#b=…` the shown command holds; empty = no command shown. */
+  let cmdHash = $state('');
+  /** Adds --trust-all. Not saved and not part of the link; toggling rewrites a shown command in place. */
+  let trustAll = $state(false);
+  const command = $derived(cmdHash ? cliCommand(cmdHash, undefined, { trustAll }) : '');
   let cliStatus = $state('');
   let cliFailed = $state(false);
   let cliTimer: ReturnType<typeof setTimeout> | undefined;
@@ -98,18 +102,25 @@
   /** The `rev` the shown command was made from. */
   let cmdRev: unknown;
   /** Same warnings as the share link: a long command (its length, 0 = none) and a link from the last good bundle. */
-  let cmdLong = $state(0);
+  let cmdLinkLong = $state(false);
+  const cmdLong = $derived(command ? commandLongChars(command, cmdLinkLong) : 0);
   let cmdStale = $state(false);
 
   $effect(() => {
-    if (rev !== cmdRev && command) {
-      command = '';
+    if (rev !== cmdRev && cmdHash) {
+      cmdHash = '';
       cliStatus = '';
       cliFailed = false;
-      cmdLong = 0;
+      cmdLinkLong = false;
       cmdStale = false;
     }
   });
+
+  /** A copied command no longer matches the shown one, so drop "Command copied". */
+  function trustChanged() {
+    clearTimeout(cliTimer);
+    if (!cliFailed) cliStatus = '';
+  }
 
   async function copyCommand() {
     cliStatus = '';
@@ -117,13 +128,13 @@
     clearTimeout(cliTimer);
     try {
       const r = await onshare();
-      command = cliCommand(r.hash);
+      cmdHash = r.hash;
       cmdRev = rev;
-      cmdLong = commandLongChars(command, r.long);
+      cmdLinkLong = r.long;
       cmdStale = r.stale;
     } catch {
-      command = '';
-      cmdLong = 0;
+      cmdHash = '';
+      cmdLinkLong = false;
       cmdStale = false;
       cliFailed = true;
       cliStatus = cliCopy.failed;
@@ -159,6 +170,13 @@
     <button type="button" class="act act--primary" onclick={copyCommand}>{cliCopy.button}</button>
     <button type="button" class="act" onclick={share}>{copy.copyLink}</button>
     <button type="button" class="act" aria-expanded={!!qr} onclick={toggleQr}>{qr ? copy.hideQr : copy.showQr}</button>
+  </div>
+  <div class="trust-all">
+    <label for="{id}-trust-all">
+      <input id="{id}-trust-all" type="checkbox" data-trust-all aria-describedby="{id}-trust-all-hint" bind:checked={trustAll} onchange={trustChanged} />
+      {cliCopy.trustAll}
+    </label>
+    <p class="field-hint" id="{id}-trust-all-hint">{cliCopy.trustAllHint}</p>
   </div>
 
   <div class="cli">

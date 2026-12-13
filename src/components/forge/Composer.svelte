@@ -23,7 +23,7 @@
   let { copy, reviewCopy, flagsCopy, actionsCopy, cliCopy }: Props = $props();
 
   const uid = $props.id();
-  const store = createStore(newBundle());
+  const store = createStore(newBundle(), { brokenAlias: copy.brokenAlias });
   /** Raw mirror: the store publishes a new State per change; YAML Documents must not be proxied. */
   let s: State = $state.raw(store.get());
   let view: 'form' | 'yaml' | 'bundle' = $state('form');
@@ -121,6 +121,8 @@
   // Every store change from the form first applies text still in the editor's
   // debounce, so a form edit never races (and loses) typed YAML.
   const edit = (e: Edit) => { edited(); flushText(); store.edit(e); };
+  /** Several edits as one change (all or none), e.g. moving a lifecycle step. */
+  const editAll = (es: Edit[]) => { edited(); flushText(); store.editAll(es); };
   const ok = () => !store.get().textIssues.length;
   const tabs = {
     select: (i: number) => { flushText(); if (ok()) store.select(i); },
@@ -355,7 +357,7 @@
 
   <div class="panes" id="{uid}-panel" role="tabpanel" aria-labelledby="{uid}-tab-{s.selected}">
     <section class="pane pane-form" aria-label={copy.formTitle} inert={paused}>
-      <ManifestForm {copy} {mv} doc={repo.doc} issues={repoIssues} onedit={edit} />
+      <ManifestForm {copy} {mv} doc={repo.doc} issues={repoIssues} onedit={edit} onedits={editAll} />
     </section>
     <section class="pane pane-yaml" aria-label={copy.editorTitle}>
       <YamlEditor

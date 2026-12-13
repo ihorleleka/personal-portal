@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStore, targetEdits, lintIssues, mapEdits, mcpKindChange } from '../src/scripts/forge/store.ts';
+import {
+  createStore, targetEdits, lintIssues, mapEdits, mcpKindChange,
+  lifecycleAdd, lifecycleRemove, lifecycleMove, lifecycleTypeChange, lifecycleFieldEdits,
+} from '../src/scripts/forge/store.ts';
 import { newBundle, newManifest, parseManifest, manifestView } from '../agent-bundler/src/core/index.ts';
 
 const record = (store) => {
@@ -224,4 +227,267 @@ test('mcpKindChange: registry to self is lossless; self to registry says what it
     assert.equal(mcpKindChange(base, { kind: 'self', name: 's', transport: 'stdio', ...extra }, 'registry').drops, true, JSON.stringify(extra));
   }
   assert.equal(mcpKindChange(base, { kind: 'registry', name: 'io/x' }, 'registry'), null, 'same kind: nothing to do');
+});
+
+// ---- lifecycle steps ---------------------------------------------------------
+
+/** A store holding `text` as its only repo; `run(fn)` applies fn(doc)'s edits through the store. */
+const lifecycleStore = (text) => {
+  const store = createStore(newBundle());
+  store.replaceText(text);
+  const doc = () => store.get().bundle.repos[0].doc;
+  const run = (fn) => { for (const e of fn(doc())) store.edit(e); assert.equal(store.get().editError, undefined); };
+  const steps = () => manifestView(doc()).lifecycle.map(({ event, index, ...rest }) => ({ event, index, ...rest }));
+  return { store, doc, run, steps, text: () => doc().toString() };
+};
+
+test('lifecycleAdd creates post-install step', () => {
+  const s = lifecycleStore('name: a\nversion: 1.0.0\n');
+  s.run((d) => lifecycleAdd(d));
+  assert.deepEqual(s.steps(), [{ event: 'post-install', index: 0, type: 'command', command: '', timeoutSec: 30, advanced: false }]);
+  s.run((d) => lifecycleAdd(d));
+  assert.equal(s.steps().length, 2);
+  assert.deepEqual(s.steps().map((x) => x.event), ['post-install', 'post-install']);
+});
+
+test('lifecycleRemove cleans empty event and block', () => {
+  const s = lifecycleStore([
+    'name: a',
+    'lifecycle:',
+    '  pre-install:',
+    '    - command: one',
+    '    - command: two',
+    '  post-install:',
+    '    - command: three',
+    'x-after: kept',
+    '',
+  ].join('\n'));
+  s.run((d) => lifecycleRemove(d, 'pre-install', 0));
+  assert.deepEqual(s.steps().map((x) => [x.event, x.index, x.command]), [['pre-install', 0, 'two'], ['post-install', 0, 'three']]);
+  s.run((d) => lifecycleRemove(d, 'post-install', 0));
+  assert.doesNotMatch(s.text(), /post-install/);
+  assert.match(s.text(), /pre-install/);
+  s.run((d) => lifecycleRemove(d, 'pre-install', 0));
+  assert.doesNotMatch(s.text(), /lifecycle/);
+  assert.match(s.text(), /x-after: kept/);
+  assert.deepEqual(lifecycleRemove(s.doc(), 'pre-install', 0), [], 'nothing left to remove');
+});
+
+test('lifecycleMove keeps fields and order', () => {
+  const s = lifecycleStore([
+    'name: a',
+    'lifecycle:',
+    '  post-install:',
+    '    # pulls the image',
+    '    - type: command',
+    '      description: Pull',
+    '      command: npx pull . # the pull',
+    '      env: { A: "1" }',
+    '      x-note: mine',
+    '    - command: second',
+    '  pre-install:',
+    '    - command: first',
+    '',
+  ].join('\n'));
+  s.run((d) => lifecycleMove(d, 'post-install', 0, 'pre-install'));
+  assert.deepEqual(s.steps().map((x) => [x.event, x.index, x.command]), [
+    ['post-install', 0, 'second'], ['pre-install', 0, 'first'], ['pre-install', 1, 'npx pull .'],
+  ]);
+  const moved = s.steps()[2];
+  assert.equal(moved.description, 'Pull');
+  assert.equal(moved.advanced, true);
+  assert.match(s.text(), /x-note: mine/);
+  assert.match(s.text(), /# the pull/);
+  // moving the last step of an event removes that event key, never the block
+  s.run((d) => lifecycleMove(d, 'post-install', 0, 'pre-compile'));
+  assert.doesNotMatch(s.text(), /post-install/);
+  assert.deepEqual(s.steps().map((x) => x.event), ['pre-install', 'pre-install', 'pre-compile']);
+  assert.deepEqual(lifecycleMove(s.doc(), 'pre-compile', 0, 'pre-compile'), [], 'same event is no move');
+});
+
+test('lifecycleMove refuses a target event that is not a list', () => {
+  const s = lifecycleStore('lifecycle:\n  post-install:\n    - command: a\n  pre-install: oops\n');
+  assert.deepEqual(lifecycleMove(s.doc(), 'post-install', 0, 'pre-install'), []);
+});
+
+test('lifecycleTypeChange keeps description and timeout', () => {
+  const s = lifecycleStore([
+    'lifecycle:',
+    '  post-install:',
+    '    - type: command',
+    '      description: Ping',
+    '      command: echo hi',
+    '      cwd: tools',
+    '      timeout: 60',
+    '',
+  ].join('\n'));
+  s.run((d) => lifecycleTypeChange(d, 'post-install', 0, 'http').edits);
+  assert.deepEqual(s.steps(), [{ event: 'post-install', index: 0, type: 'http', description: 'Ping', timeoutSec: 60, advanced: false }]);
+  assert.match(s.text(), /timeout: 60/);
+  assert.doesNotMatch(s.text(), /timeoutSec|command|cwd/);
+  assert.deepEqual(lifecycleTypeChange(s.doc(), 'post-install', 0, 'http'), { edits: [], drops: false }, 'same type is no edit');
+  s.run((d) => lifecycleTypeChange(d, 'post-install', 0, 'command').edits);
+  assert.equal(s.steps()[0].type, 'command');
+  assert.equal(s.steps()[0].description, 'Ping');
+});
+
+test('form edit keeps run and timeout keys', () => {
+  const s = lifecycleStore('lifecycle:\n  post-install:\n    - run: echo a\n      timeout: 10\n');
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'command', 'echo b'));
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'timeoutSec', '20'));
+  assert.match(s.text(), /run: echo b/);
+  assert.match(s.text(), /timeout: 20/);
+  assert.doesNotMatch(s.text(), /command:|timeoutSec/);
+  assert.deepEqual(s.steps()[0], { event: 'post-install', index: 0, type: 'command', run: 'echo b', timeoutSec: 20, advanced: false });
+  // empty optional fields are deleted; an empty command (the only one) stays as ""
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'cwd', 'tools'));
+  assert.match(s.text(), /cwd: tools/);
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'cwd', ''));
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'timeoutSec', ''));
+  assert.doesNotMatch(s.text(), /cwd|timeout/);
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'command', ''));
+  assert.match(s.text(), /run: ""/);
+});
+
+test('a bash-only step: clearing the command deletes it instead of leaving ""', () => {
+  const s = lifecycleStore('lifecycle:\n  post-install:\n    - bash: ./setup.sh\n');
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'command', 'x'));
+  assert.match(s.text(), /command: x/);
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'command', ''));
+  assert.doesNotMatch(s.text(), /command/);
+  assert.match(s.text(), /bash: .\/setup.sh/);
+});
+
+test('edits keep comments and unknown keys', () => {
+  const s = lifecycleStore([
+    '# top comment',
+    'name: a',
+    'lifecycle: # steps',
+    '  post-install:',
+    '    - type: command # kind',
+    '      command: npx a # the tool',
+    '      x-mine: 1',
+    '      headers: { A: b }',
+    'x-other: kept # tail',
+    '',
+  ].join('\n'));
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'command', 'npx b'));
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 0, 'description', 'Set up'));
+  s.run((d) => lifecycleAdd(d));
+  s.run((d) => lifecycleRemove(d, 'post-install', 1));
+  const t = s.text();
+  for (const kept of ['# top comment', '# steps', '# kind', 'command: npx b # the tool', 'x-mine: 1', 'headers: { A: b }', 'x-other: kept # tail', 'description: Set up']) {
+    assert.ok(t.includes(kept), `lost ${kept}:\n${t}`);
+  }
+});
+
+test('steps behind a root merge key: the first form edit writes an own lifecycle block', () => {
+  const s = lifecycleStore([
+    'base: &base',
+    '  lifecycle:',
+    '    post-install:',
+    '      - &step { command: one, timeout: 5 }',
+    '      - <<: *step',
+    '        description: Two',
+    'name: a',
+    '<<: *base',
+    '',
+  ].join('\n'));
+  assert.deepEqual(s.steps().map((x) => x.command), ['one', 'one']);
+  s.run((d) => lifecycleFieldEdits(d, 'post-install', 1, 'command', 'two'));
+  assert.deepEqual(s.steps().map((x) => [x.command, x.description, x.timeoutSec]), [['one', undefined, 5], ['two', 'Two', 5]]);
+  assert.equal(s.doc().get('lifecycle', true)?.constructor.name, 'YAMLMap', 'own root key');
+  assert.match(s.text(), /base: &base/, 'the anchor and its content stay');
+  // removing every step keeps an own (empty) block, so the merged steps do not come back
+  s.run((d) => lifecycleRemove(d, 'post-install', 0));
+  s.run((d) => lifecycleRemove(d, 'post-install', 0));
+  assert.deepEqual(s.steps(), []);
+});
+
+test('lifecycleTypeChange says when it drops settings', () => {
+  const s = lifecycleStore([
+    'lifecycle:',
+    '  post-install:',
+    '    - type: command',
+    '      command: ""',
+    '      description: D',
+    '      timeoutSec: 30',
+    '    - type: command',
+    '      command: echo hi',
+    '    - type: http',
+    '      url: https://x.test',
+    '      headers: { A: b }',
+    '',
+  ].join('\n'));
+  assert.equal(lifecycleTypeChange(s.doc(), 'post-install', 0, 'http').drops, false, 'empty command and kept keys drop nothing');
+  assert.equal(lifecycleTypeChange(s.doc(), 'post-install', 1, 'http').drops, true, 'a command is dropped');
+  const c = lifecycleTypeChange(s.doc(), 'post-install', 2, 'command');
+  assert.equal(c.drops, true, 'url and headers are dropped');
+  assert.equal(c.edits.length, 1);
+});
+
+test('lifecycleMove on steps behind a root merge key', () => {
+  const s = lifecycleStore([
+    'base: &base',
+    '  lifecycle:',
+    '    post-install:',
+    '      - &step { command: one, timeout: 5 }',
+    '      - <<: *step',
+    '        description: Two',
+    'name: a',
+    '<<: *base',
+    '',
+  ].join('\n'));
+  s.store.editAll(lifecycleMove(s.doc(), 'post-install', 0, 'pre-install'));
+  assert.equal(s.store.get().editError, undefined);
+  assert.deepEqual(s.steps().map((x) => [x.event, x.command, x.description, x.timeoutSec]), [
+    ['post-install', 'one', 'Two', 5], ['pre-install', 'one', undefined, 5],
+  ]);
+  assert.match(s.text(), /base: &base/);
+});
+
+test('editAll applies edits as one change and notifies once', () => {
+  const store = createStore(newBundle());
+  const calls = record(store);
+  store.editAll([{ op: 'set', path: ['description'], value: 'a' }, { op: 'set', path: ['version'], value: '2.0.0' }]);
+  assert.equal(calls.length, 1);
+  assert.match(docText(store), /description: a/);
+  assert.match(docText(store), /version: 2.0.0/);
+});
+
+test('editAll is all or nothing: a failing edit undoes the earlier ones', () => {
+  const store = createStore(newBundle());
+  store.replaceText('name: a\nversion: 1.0.0\ndependencies:\n  apm: not-a-list\n');
+  const before = docText(store);
+  store.editAll([{ op: 'set', path: ['description'], value: 'x' }, { op: 'append', path: ['dependencies', 'apm'], value: 'o/r' }]);
+  assert.equal(docText(store), before);
+  assert.match(store.get().editError ?? '', /not a list/);
+});
+
+for (const [label, text, fn] of [
+  ['materializing a block whose anchor is used elsewhere',
+    'lifecycle:\n  post-install:\n    - &s { command: one }\n    - *s\nx-other: *s\n',
+    (d) => lifecycleFieldEdits(d, 'post-install', 0, 'command', 'two')],
+  ['removing an anchored step used elsewhere',
+    'lifecycle:\n  post-install:\n    - &s { command: one }\n    - command: b\nx-other: *s\n',
+    (d) => lifecycleRemove(d, 'post-install', 0)],
+]) {
+  test(`editAll refuses ${label}, keeping the doc serializable`, () => {
+    const store = createStore(newBundle(), { brokenAlias: 'BROKEN' });
+    store.replaceText(text);
+    const doc = () => store.get().bundle.repos[0].doc;
+    const before = doc().toString();
+    store.editAll(fn(doc()));
+    assert.equal(store.get().editError, 'BROKEN');
+    assert.equal(doc().toString(), before);
+    assert.doesNotThrow(() => manifestView(doc()));
+  });
+}
+
+test('edit() goes through the same check', () => {
+  const store = createStore(newBundle());
+  store.replaceText('a: &s 1\nb: *s\n');
+  store.edit({ op: 'delete', path: ['a'] });
+  assert.match(store.get().editError ?? '', /anchor/);
+  assert.equal(docText(store), 'a: &s 1\nb: *s\n');
 });
