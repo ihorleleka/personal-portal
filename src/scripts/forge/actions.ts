@@ -43,7 +43,15 @@ export async function shareFragment(b: Bundle): Promise<{ hash: string; long: bo
 
 /** The terminal command that applies a share link; `fragment` is `b=1.…` (a leading `#` is tolerated). The link is quoted because `#` starts a comment in bash and zsh. */
 export function cliCommand(fragment: string, base = 'https://ihorleleka.dev/forge/'): string {
-  return `npx @ihorleleka/agent-bundler apply "${base}#${fragment.replace(/^#/, '')}"`;
+  return `npx @ihorleleka/agent-bundler@latest apply "${base}#${fragment.replace(/^#/, '')}"`;
+}
+
+/**
+ * How long the install command is, to warn about (0 = no warning): when its link is long, or the command
+ * itself passes the warning size (cmd.exe takes about 8,000 characters).
+ */
+export function commandLongChars(command: string, linkLong: boolean): number {
+  return linkLong || command.length > LINK_WARN_CHARS ? command.length : 0;
 }
 
 /** Clipboard write; false when the browser refuses (no permission, insecure context, no API). */

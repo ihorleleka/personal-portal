@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openLink, replaceNeedsConfirm, safeFileName, apmFile, zipFile, bundleFile, shareFragment, cliCommand } from '../src/scripts/forge/actions.ts';
+import { openLink, replaceNeedsConfirm, safeFileName, apmFile, zipFile, bundleFile, shareFragment, cliCommand, commandLongChars } from '../src/scripts/forge/actions.ts';
 import { encodeLink, LINK_WARN_CHARS } from '../agent-bundler/src/core/index.ts';
 import { forge } from '../src/data/forge.ts';
 import { assembleBundle, newBundle, newManifest, parseManifest } from '../agent-bundler/src/core/index.ts';
@@ -108,8 +108,20 @@ test('openLink: a link that inflates past 1 MB is too-large, with its own copy',
   assert.match(forge.actions.linkTooLarge, /too large/i);
 });
 
+test('commandLongChars: the command length when the link is long or the command passes the warning size, else 0', () => {
+  const short = cliCommand('b=1.abc');
+  assert.equal(commandLongChars(short, false), 0);
+  assert.equal(commandLongChars(short, true), short.length);
+  const long = cliCommand(`b=1.${'a'.repeat(LINK_WARN_CHARS - 20)}`);
+  assert.ok(long.length > LINK_WARN_CHARS);
+  assert.equal(commandLongChars(long, false), long.length, 'the command is longer than its link');
+  assert.match(forge.cli.commandLong, /\{n\}/);
+  assert.match(forge.cli.commandLong, /cmd\.exe/);
+  assert.match(forge.cli.commandLong, /apply <file>/);
+});
+
 test('cliCommand quotes the share link and defaults to the production base', () => {
-  assert.equal(cliCommand('b=1.abc'), 'npx @ihorleleka/agent-bundler apply "https://ihorleleka.dev/forge/#b=1.abc"');
-  assert.equal(cliCommand('b=1.abc', 'http://localhost:4321/forge/'), 'npx @ihorleleka/agent-bundler apply "http://localhost:4321/forge/#b=1.abc"');
+  assert.equal(cliCommand('b=1.abc'), 'npx @ihorleleka/agent-bundler@latest apply "https://ihorleleka.dev/forge/#b=1.abc"');
+  assert.equal(cliCommand('b=1.abc', 'http://localhost:4321/forge/'), 'npx @ihorleleka/agent-bundler@latest apply "http://localhost:4321/forge/#b=1.abc"');
   assert.equal(cliCommand('#b=1.abc'), cliCommand('b=1.abc'));
 });

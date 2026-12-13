@@ -6,7 +6,7 @@
   import type { ActionsCopy, CliCopy } from '../../data/forge.ts';
   import { makeQr } from '../../forge/qr.ts';
   import type { Qr } from '../../forge/qr.ts';
-  import { cliCommand, copyText } from '../../scripts/forge/actions.ts';
+  import { cliCommand, commandLongChars, copyText } from '../../scripts/forge/actions.ts';
   import type { DownloadKind } from '../../scripts/forge/actions.ts';
 
   interface Props {
@@ -96,12 +96,17 @@
   let cmdPre: HTMLElement | undefined = $state();
   /** The `rev` the shown command was made from. */
   let cmdRev: unknown;
+  /** Same warnings as the share link: a long command (its length, 0 = none) and a link from the last good bundle. */
+  let cmdLong = $state(0);
+  let cmdStale = $state(false);
 
   $effect(() => {
     if (rev !== cmdRev && command) {
       command = '';
       cliStatus = '';
       cliFailed = false;
+      cmdLong = 0;
+      cmdStale = false;
     }
   });
 
@@ -113,8 +118,12 @@
       const r = await onshare();
       command = cliCommand(r.hash);
       cmdRev = rev;
+      cmdLong = commandLongChars(command, r.long);
+      cmdStale = r.stale;
     } catch {
       command = '';
+      cmdLong = 0;
+      cmdStale = false;
       cliFailed = true;
       cliStatus = cliCopy.failed;
       return;
@@ -183,6 +192,14 @@
       </div>
     {/if}
     <p class="actions-status" class:actions-status--error={cliFailed} role="status">{cliStatus}</p>
+    <div class="actions-notes" role="status">
+      {#if cmdStale}
+        <p class="field-hint">{copy.linkStale}</p>
+      {/if}
+      {#if cmdLong}
+        <p class="actions-warn">{cliCopy.commandLong.replace('{n}', String(cmdLong))}</p>
+      {/if}
+    </div>
   </div>
 
   {#if qr}

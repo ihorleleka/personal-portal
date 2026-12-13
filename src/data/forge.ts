@@ -199,6 +199,7 @@ export const forge = {
     label: 'Install command for this setup',
     note: 'Installs APM if needed and asks before writing anything.',
     failed: 'The command could not be made in this browser. Use "Download .agentbundle.yaml" instead.',
+    commandLong: 'This command is {n} characters long: some chat tools cut long links, and commands over about 8,000 characters may not fit the Windows command line (cmd.exe). Use "Download .agentbundle.yaml" instead and run "npx @ihorleleka/agent-bundler@latest apply <file>".',
   },
   getStarted: {
     title: 'Get started',
