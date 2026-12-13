@@ -2,11 +2,13 @@
   "servers": {
     "wiki-manager": {
       "type": "stdio",
-      "command": "node",
-      "cwd": "${workspaceFolder}",
+      "command": "npx",
       "args": [
-        "${workspaceFolder}/.agents/run-wiki-manager.mcp.js"
-      ]
+        "-y",
+        "@ihorleleka/wiki-kit@0.5.1",
+        "mcp"
+      ],
+      "cwd": "${workspaceFolder}"
     }
   }
 }

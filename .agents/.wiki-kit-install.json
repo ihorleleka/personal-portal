@@ -1,8 +1,0 @@
-{
-  "package": "github:ihorleleka/Local-Rag-Wiki",
-  "packageName": "@ihorleleka/wiki-kit",
-  "version": "0.4.4",
-  "installedAt": "2026-12-10T17:45:25.108Z",
-  "agentsDir": ".agents",
-  "defaultImage": "ihorleleka/project-rag-wiki:0.4.4"
-}

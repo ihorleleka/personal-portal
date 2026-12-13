@@ -1,9 +1,11 @@
 {
   "mcpServers": {
     "wiki-manager": {
-      "command": "node",
+      "command": "npx",
       "args": [
-        ".agents/run-wiki-manager.mcp.js"
+        "-y",
+        "@ihorleleka/wiki-kit@0.5.1",
+        "mcp"
       ]
     }
   }

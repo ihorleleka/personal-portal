@@ -5,8 +5,10 @@
       "enabled": true,
       "timeout": 150000,
       "command": [
-        "node",
-        ".agents/run-wiki-manager.mcp.js"
+        "npx",
+        "-y",
+        "@ihorleleka/wiki-kit@0.5.1",
+        "mcp"
       ]
     }
   }
