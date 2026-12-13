@@ -10,8 +10,8 @@ repositories:
         - claude
       dependencies:
         apm:
-          - ihorleleka/Local-Rag-Wiki#0.5.1
-          - obra/superpowers#v7.1.0
+          - ihorleleka/Local-Rag-Wiki
+          - obra/superpowers
         mcp:
           - name: wiki-manager
             registry: false
@@ -19,11 +19,11 @@ repositories:
             command: npx
             args:
               - -y
-              - "@ihorleleka/wiki-kit@0.5.1"
+              - "@ihorleleka/wiki-kit@latest"
               - mcp
       lifecycle:
         post-install:
           - type: command
             description: Pull the wiki search image
-            command: npx -y @ihorleleka/wiki-kit@0.5.1 pull .
+            command: npx -y @ihorleleka/wiki-kit@latest pull .
             timeoutSec: 600

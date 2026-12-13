@@ -99,12 +99,12 @@
             <input id="{uid}-command" type="text" autocomplete="off" spellcheck="false" placeholder={copy.commandPlaceholder}
               value={entry.command ?? ''} oninput={(e) => setKey('command', e.currentTarget.value, true)} />
           </div>
-          <div class="field">
+          <div class="field field--full">
             <label for="{uid}-args">{copy.args}</label>
             <textarea id="{uid}-args" rows="3" spellcheck="false" value={(entry.args ?? []).join('\n')}
               onchange={(e) => setKey('args', lines(e.currentTarget.value))}></textarea>
           </div>
-          <div class="field">
+          <div class="field field--full">
             <label for="{uid}-env">{copy.env}</label>
             <textarea id="{uid}-env" rows="3" spellcheck="false" aria-describedby="{uid}-secret" value={unpairs(entry.env)}
               onchange={(e) => setMap('env', e.currentTarget.value)}></textarea>

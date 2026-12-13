@@ -1,7 +1,7 @@
 // Share links, opening links and downloads. Plain TS: everything but the two
 // DOM helpers (copyText, saveFile) runs in node tests. Opened links are
 // untrusted text: callers only ever render it as text or editor content.
-import { decodeLink, encodeLink, LINK_WARN_CHARS, assembleBundle, newBundle, splitBundle, bundleFiles, createZip } from '@agent-bundler/core';
+import { decodeLink, encodeLink, LINK_WARN_CHARS, assembleBundle, splitBundle, bundleFiles, createZip } from '@agent-bundler/core';
 import type { Bundle } from '@agent-bundler/core';
 import { forge } from '../../data/forge.ts';
 
@@ -27,12 +27,6 @@ export async function openLink(hash: string): Promise<Opened> {
   if (!bundle) return { kind: 'error', error: 'invalid', detail: issues.map((i) => i.message).join('; ') };
   if (!bundle.repos.length) return { kind: 'error', error: 'invalid', detail: forge.actions.noRepos };
   return { kind: 'ok', bundle };
-}
-
-/** True when loading `incoming` would throw away work: a draft that is not the starter and not the same bundle. */
-export function replaceNeedsConfirm(current: Bundle, incoming: Bundle): boolean {
-  const text = assembleBundle(current);
-  return text !== assembleBundle(newBundle()) && text !== assembleBundle(incoming);
 }
 
 /** The `#b=1.…` fragment for a bundle, and whether it is long enough that chat tools may cut it. */

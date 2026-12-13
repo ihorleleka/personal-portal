@@ -2,11 +2,18 @@
 // throw on access (private modes, blocked cookies): every call swallows that.
 export type Os = 'mac' | 'linux' | 'windows';
 
-const DRAFT = 'forge:draft';
-/** Editor text that does not parse yet, with its repo index: the draft only holds the last parsed bundle. */
-const DRAFT_TEXT = 'forge:draft-text';
+const LIBRARY = 'forge:library';
+const BUNDLE = 'forge:bundle:';
+/** The single-draft keys of the version before the library; read once to migrate, then removed. */
+const LEGACY_DRAFT = 'forge:draft';
+const LEGACY_DRAFT_TEXT = 'forge:draft-text';
 const OS = 'forge:os';
 const OSES: readonly string[] = ['mac', 'linux', 'windows'];
+
+export interface LibraryItem { id: string; name: string; updated: number }
+export interface LibraryIndex { active: string | null; items: LibraryItem[] }
+/** One saved bundle: the last parsed YAML, plus editor text that did not parse yet, with its repo index. */
+export interface EntryData { yaml: string; text?: { repo: number; text: string } }
 
 function read(key: string): string | null {
   try {
@@ -32,35 +39,78 @@ function remove(key: string): void {
   }
 }
 
-export function loadDraft(): string | null {
-  return read(DRAFT);
-}
-
-export function saveDraft(bundleYaml: string): void {
-  write(DRAFT, bundleYaml);
-}
-
-export interface DraftText { repo: number; text: string }
-
-export function loadDraftText(): DraftText | null {
-  const raw = read(DRAFT_TEXT);
+function parse(raw: string | null): unknown {
   if (raw === null) return null;
   try {
-    const v: unknown = JSON.parse(raw);
-    if (!v || typeof v !== 'object') return null;
-    const { repo, text } = v as Record<string, unknown>;
-    return Number.isInteger(repo) && (repo as number) >= 0 && typeof text === 'string' ? { repo: repo as number, text } : null;
+    return JSON.parse(raw);
   } catch {
     return null;
   }
 }
 
-export function saveDraftText(repo: number, text: string): void {
-  write(DRAFT_TEXT, JSON.stringify({ repo, text }));
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+function asText(v: unknown): { repo: number; text: string } | undefined {
+  if (!isObject(v)) return undefined;
+  const { repo, text } = v;
+  return Number.isInteger(repo) && (repo as number) >= 0 && typeof text === 'string' ? { repo: repo as number, text } : undefined;
 }
 
-export function clearDraftText(): void {
-  remove(DRAFT_TEXT);
+export function loadIndex(): LibraryIndex | null {
+  const v = parse(read(LIBRARY));
+  if (!isObject(v) || !Array.isArray(v.items) || !(typeof v.active === 'string' || v.active === null)) return null;
+  const items = v.items.filter(
+    (i): i is LibraryItem => isObject(i) && typeof i.id === 'string' && typeof i.name === 'string' && typeof i.updated === 'number',
+  );
+  return { active: v.active, items };
+}
+
+export function saveIndex(index: LibraryIndex): void {
+  write(LIBRARY, JSON.stringify(index));
+}
+
+export function loadEntry(id: string): EntryData | null {
+  const v = parse(read(BUNDLE + id));
+  if (!isObject(v) || typeof v.yaml !== 'string') return null;
+  const text = asText(v.text);
+  return text ? { yaml: v.yaml, text } : { yaml: v.yaml };
+}
+
+export function saveEntry(id: string, data: EntryData): void {
+  write(BUNDLE + id, JSON.stringify(data));
+}
+
+export function removeEntry(id: string): void {
+  remove(BUNDLE + id);
+}
+
+/** Ids of every saved bundle present in storage, whether or not the index lists it. */
+export function entryIds(): string[] {
+  try {
+    const ls = globalThis.localStorage;
+    if (!ls) return [];
+    const ids: string[] = [];
+    for (let i = 0; i < ls.length; i++) {
+      const k = ls.key(i);
+      if (k?.startsWith(BUNDLE)) ids.push(k.slice(BUNDLE.length));
+    }
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
+/** The draft of the version before the library, or null. Its unparsed-text slot only counts beside a draft. */
+export function loadLegacyDraft(): EntryData | null {
+  const yaml = read(LEGACY_DRAFT);
+  if (yaml === null) return null;
+  const text = asText(parse(read(LEGACY_DRAFT_TEXT)));
+  return text ? { yaml, text } : { yaml };
+}
+
+export function clearLegacyDraft(): void {
+  remove(LEGACY_DRAFT);
+  remove(LEGACY_DRAFT_TEXT);
 }
 
 export function loadOs(): Os | null {

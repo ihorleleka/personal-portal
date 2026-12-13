@@ -110,10 +110,10 @@ test('every sample validates', async () => {
   for (const s of loaded) assert.deepEqual(s.issues, [], `${s.sample.id}: ${s.issues.map((i) => i.message).join('; ')}`);
   const first = loaded[0];
   assert.equal(first.sample.id, 'wiki-superpowers');
-  assert.deepEqual(first.summary.packages, ['ihorleleka/Local-Rag-Wiki#0.5.1', 'obra/superpowers#v7.1.0']);
+  assert.deepEqual(first.summary.packages, ['ihorleleka/Local-Rag-Wiki', 'obra/superpowers']);
   assert.deepEqual(first.summary.mcp, ['wiki-manager']);
   assert.equal(first.summary.lifecycle.length, 1);
-  assert.equal(first.summary.lifecycle[0], 'post-install: runs npx -y @ihorleleka/wiki-kit@0.5.1 pull . — Pull the wiki search image');
+  assert.equal(first.summary.lifecycle[0], 'post-install: runs npx -y @ihorleleka/wiki-kit@latest pull . — Pull the wiki search image');
   assert.match(first.fragment, /^b=1\./);
 });
 

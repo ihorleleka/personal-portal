@@ -218,3 +218,15 @@ test('the composer form has a Lifecycle steps group with an Add step button, aft
   assert.ok(add, 'Add step button missing');
   assert.match(add, /type="button"/);
 });
+
+test('forge composer: the library selector and its actions are on the page, and no preview banner at rest', () => {
+  const doc = forgeHtml();
+  const c = forge.composer;
+  assert.match(doc, new RegExp(`<label[^>]*>${c.libraryLabel}</label>`), 'library label');
+  assert.match(doc, /<select[^>]*id="[^"]*-library"/, 'library selector');
+  const buttons = [...doc.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+  for (const name of [c.libraryNew, c.libraryRename, c.libraryDuplicate, c.libraryDelete]) {
+    assert.ok(buttons.includes(name), `missing library button "${name}"`);
+  }
+  assert.ok(!/<div[^>]*class="[^"]*banner--preview/.test(doc), 'the preview banner only shows while previewing');
+});

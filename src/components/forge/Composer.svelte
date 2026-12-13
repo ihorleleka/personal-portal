@@ -6,11 +6,15 @@
   import { createStore, lintIssues } from '../../scripts/forge/store.ts';
   import type { Origin, State } from '../../scripts/forge/store.ts';
   import type { EditorHandle } from '../../scripts/forge/editor.ts';
-  import { clearDraftText, loadDraft, loadDraftText, saveDraft, saveDraftText } from '../../scripts/forge/storage.ts';
-  import { downloadFile, openLink, plural, replaceNeedsConfirm, saveFile, shareFragment } from '../../scripts/forge/actions.ts';
+  import {
+    createBundle, deleteBundle, duplicateBundle, loadLibrary, readActive, renameBundle, saveActive, switchBundle,
+  } from '../../scripts/forge/library.ts';
+  import type { EntryData, Library } from '../../scripts/forge/library.ts';
+  import { downloadFile, openLink, plural, saveFile, shareFragment } from '../../scripts/forge/actions.ts';
   import type { DownloadKind } from '../../scripts/forge/actions.ts';
   import { assembleBundle, manifestView, newBundle, splitBundle, validateBundle, reviewBundle } from '@agent-bundler/core';
   import type { Bundle, Edit } from '@agent-bundler/core';
+  import LibraryBar from './LibraryBar.svelte';
   import RepoTabs from './RepoTabs.svelte';
   import ManifestForm from './ManifestForm.svelte';
   import YamlEditor from './YamlEditor.svelte';
@@ -79,14 +83,23 @@
     saveTimer = setTimeout(save, 500);
   }
 
-  /** The draft keeps the last parsed bundle; YAML that does not parse yet is kept beside it, for its repo. */
+  /** What the library keeps for the shown bundle: the last parsed bundle, and YAML that does not parse yet beside it, for its repo. */
+  function currentData(): EntryData {
+    const { bundle, selected, textIssues } = store.get();
+    return { yaml: assembleBundle(bundle), ...(textIssues.length ? { text: { repo: selected, text: editorText } } : {}) };
+  }
+
+  /** Autosave into the active library entry. A preview is never saved. */
   function save() {
     clearTimeout(saveTimer);
     saveTimer = undefined;
-    const { bundle, selected, textIssues } = store.get();
-    saveDraft(assembleBundle(bundle));
-    if (textIssues.length) saveDraftText(selected, editorText);
-    else clearDraftText();
+    if (previewName !== null || !lib.active) return;
+    // only a changed bundle is written: viewing one, or a tab left open, must not overwrite newer work saved elsewhere
+    const data = currentData();
+    const json = JSON.stringify(data);
+    if (json === savedJson) return;
+    savedJson = json;
+    lib = saveActive(lib, data);
   }
 
   /** Applies typed text still waiting for its debounce, before any other change to the store. */
@@ -158,27 +171,156 @@
 
   let linkError: '' | 'version' | 'damaged' | 'too-large' | 'invalid' = $state('');
   let linkDetail = $state('');
-  /** A shared bundle waiting for "Replace your current draft?". */
-  let pending: Bundle | null = null;
   let opened = $state(false);
   let confirmDialog: HTMLDialogElement | undefined = $state();
   let keepButton: HTMLButtonElement | undefined = $state();
   let openSeq = 0;
 
+  // ---- the library -------------------------------------------------------------
+
+  /** The saved bundles. Empty until mount: storage only exists in the browser. */
+  let lib: Library = $state.raw({ active: null, items: [] });
+  /** The name of the shared bundle being previewed (not saved), or null. */
+  let previewName: string | null = $state(null);
+  let previewDirty = false;
+  /** What the shown bundle held when it was last loaded or saved. */
+  let savedJson = '';
+
   /** The first change by the user after a link was opened ends the "Draft with N errors" notice. */
   function edited() {
     opened = false;
+    if (previewName !== null) previewDirty = true;
+  }
+
+  /** Puts a library entry into the store and the editor, restoring YAML that did not parse when it was left. */
+  function applyEntry(data: EntryData) {
+    clearTimeout(textTimer);
+    textTimer = undefined;
+    const { bundle } = splitBundle(data.yaml);
+    store.setBundle(bundle && bundle.repos.length ? bundle : newBundle(), 'load');
+    const t = data.text;
+    if (t && t.repo < store.get().bundle.repos.length) {
+      store.select(t.repo);
+      editorText = t.text;
+      store.replaceText(t.text);
+      const unparsed = store.get().textIssues.length > 0;
+      if (unparsed) view = 'yaml';
+      const shown = unparsed ? t.text : currentDoc().toString();
+      editor?.resetText(shown);
+      editorText = shown;
+      shownDoc = currentDoc();
+    }
+    savedJson = JSON.stringify(currentData());
+  }
+
+  /** Leaves any preview: shows a saved bundle and drops the link from the address bar. */
+  function loadEntry(data: EntryData) {
+    applyEntry(data);
+    previewName = null;
+    previewDirty = false;
+    opened = false;
+    clearLinkHash();
+  }
+
+  /** Runs `run` at once, or after "Discard this preview?" when the preview has changes. */
+  function guardPreview(run: () => void) {
+    if (previewName !== null && previewDirty) {
+      openAsk({ title: copy.confirmDiscardTitle, text: copy.confirmDiscardText, yes: copy.confirmDiscardYes, no: copy.confirmDiscardNo, run });
+    } else run();
+  }
+
+  /** The shown bundle goes into its entry first (typed text included), so nothing is lost by moving away. */
+  function commitActive() {
+    flushText();
+    save();
+  }
+
+  function switchTo(id: string) {
+    guardPreview(() => {
+      commitActive();
+      lib = switchBundle(lib, id);
+      loadEntry(readActive(lib));
+    });
+  }
+
+  function addBundle() {
+    guardPreview(() => {
+      commitActive();
+      lib = createBundle(lib, 'My bundle', { yaml: assembleBundle(newBundle()) }).lib;
+      loadEntry(readActive(lib));
+    });
+  }
+
+  function renameActive(name: string) {
+    if (lib.active) lib = renameBundle(lib, lib.active, name);
+  }
+
+  function duplicateActive() {
+    if (!lib.active) return;
+    commitActive();
+    lib = duplicateBundle(lib, lib.active).lib;
+    loadEntry(readActive(lib));
+  }
+
+  function deleteActive() {
+    const id = lib.active;
+    if (!id) return;
+    openAsk({
+      title: copy.confirmDeleteTitle, text: copy.confirmDeleteText, yes: copy.confirmDeleteYes, no: copy.confirmDeleteNo,
+      run: () => {
+        lib = deleteBundle(lib, id);
+        loadEntry(readActive(lib));
+      },
+    });
+  }
+
+  function savePreview() {
+    flushText();
+    const name = store.get().bundle.name.trim() || copy.sharedBundleName;
+    const data = currentData();
+    lib = createBundle(lib, name, data).lib;
+    savedJson = JSON.stringify(data);
+    previewName = null;
+    previewDirty = false;
+    clearLinkHash();
+  }
+
+  function discardPreview() {
+    guardPreview(() => loadEntry(readActive(lib)));
+  }
+
+  // ---- one question at a time ------------------------------------------------------
+
+  let ask: { title: string; text: string; yes: string; no: string; run: () => void } | null = $state(null);
+
+  async function openAsk(a: NonNullable<typeof ask>) {
+    if (!confirmDialog?.open) confirmDialog?.showModal();
+    ask = a;
+    await tick();
+    keepButton?.focus();
+  }
+
+  function confirmYes() {
+    const a = ask;
+    ask = null;
+    if (confirmDialog?.open) confirmDialog.close();
+    a?.run();
+  }
+
+  function closeAsk() {
+    ask = null;
+    if (confirmDialog?.open) confirmDialog.close();
   }
 
   function clearLinkHash() {
+    if (previewName !== null) return; // a preview keeps its link, so a reload (or Share) reopens it
     if (location.hash.startsWith('#b=')) history.replaceState(history.state, '', location.pathname + location.search);
   }
 
   async function openFromHash() {
     if (!location.hash.startsWith('#b=')) return;
     // a newer link replaces any question still open about an older one
-    pending = null;
-    if (confirmDialog?.open) confirmDialog.close();
+    closeAsk();
     const seq = ++openSeq;
     const r = await openLink(location.hash);
     if (seq !== openSeq || r.kind === 'none') return; // a newer link won
@@ -188,46 +330,25 @@
       return;
     }
     linkError = '';
-    flushText();
-    const { bundle, textIssues } = store.get();
-    if (textIssues.length || replaceNeedsConfirm(bundle, r.bundle)) {
-      pending = r.bundle;
-      if (!confirmDialog?.open) confirmDialog?.showModal();
-      keepButton?.focus();
+    if (previewName !== null && previewDirty) {
+      const incoming = r.bundle;
+      openAsk({ title: copy.confirmDiscardTitle, text: copy.confirmDiscardText, yes: copy.confirmDiscardYes, no: copy.confirmDiscardNo, run: () => preview(incoming) });
       return;
     }
-    load(r.bundle);
+    preview(r.bundle);
   }
 
-  async function load(b: Bundle) {
-    store.setBundle(b, 'load');
-    clearDraftText();
-    clearLinkHash();
+  /** A shared bundle opens as a preview: it takes the editor, but is never saved unless the user says so. */
+  async function preview(b: Bundle) {
+    commitActive(); // the saved bundle (typed or unparsed YAML included) is stored before the preview takes the editor
+    applyEntry({ yaml: assembleBundle(b) });
+    previewName = b.name.trim() || copy.sharedBundleName;
+    previewDirty = false;
     opened = true;
     await tick();
     const panel = document.getElementById(`${uid}-review`);
     panel?.scrollIntoView({ block: 'start' });
     panel?.focus({ preventScroll: true });
-  }
-
-  function replaceDraft() {
-    const b = pending;
-    pending = null;
-    confirmDialog?.close();
-    if (b) load(b);
-  }
-
-  /** Keep the draft; drop the link from the address bar so a reload does not ask again. */
-  function keepDraft() {
-    pending = null;
-    if (confirmDialog?.open) confirmDialog.close();
-    clearLinkHash();
-  }
-
-  /** However the dialog closes (Escape, form method=dialog, script) with a link still pending, that means "keep". */
-  function onConfirmClose() {
-    // the close event is queued: if a newer link already reopened the dialog, it is not for this one
-    if (pending && !confirmDialog?.open) keepDraft();
   }
 
   let mounted = $state(false);
@@ -237,22 +358,10 @@
     shownDoc = currentDoc();
     mounted = true;
 
-    // Bring back the draft first; a share link (#b=…) then asks before replacing it,
-    // and a broken link leaves it as it is.
-    const draft = loadDraft();
-    if (draft) {
-      const { bundle } = splitBundle(draft);
-      if (bundle && bundle.repos.length) store.setBundle(bundle, 'load');
-    }
-    // YAML that did not parse when the page was left: back into the editor, with its error banner
-    const unparsed = loadDraftText();
-    if (unparsed && unparsed.repo < store.get().bundle.repos.length) {
-      store.select(unparsed.repo);
-      editorText = unparsed.text;
-      store.replaceText(unparsed.text);
-      if (store.get().textIssues.length) view = 'yaml';
-      else clearDraftText();
-    } else if (unparsed) clearDraftText();
+    // Bring back the active bundle first; a share link (#b=…) then opens beside it as a preview,
+    // and a broken link leaves everything as it is.
+    lib = loadLibrary();
+    applyEntry(readActive(lib));
     openFromHash();
     addEventListener('hashchange', openFromHash);
 
@@ -286,6 +395,21 @@
 <!-- Disabled until hydrated: without JavaScript the server-rendered form must not look usable. -->
 <fieldset class="composer" data-view={view} disabled={!mounted} aria-busy={!mounted}>
   <legend class="visually-hidden">{copy.label}</legend>
+  <LibraryBar
+    {copy}
+    items={lib.items}
+    active={lib.active}
+    {previewName}
+    idPrefix={uid}
+    onswitch={switchTo}
+    onnew={addBundle}
+    onrename={renameActive}
+    onduplicate={duplicateActive}
+    ondelete={deleteActive}
+    onsave={savePreview}
+    ondiscard={discardPreview}
+  />
+
   <RepoTabs
     {copy}
     bundleName={s.bundle.name}
@@ -411,12 +535,17 @@
   bind:this={confirmDialog}
   aria-labelledby="{uid}-confirm-title"
   aria-describedby="{uid}-confirm-text"
-  onclose={onConfirmClose}
+  onclose={() => {
+    // the close event is queued: if a newer question already reopened the dialog, it is not for this one
+    if (!confirmDialog?.open) ask = null;
+  }}
 >
-  <h2 class="confirm-title" id="{uid}-confirm-title">{actionsCopy.replaceTitle}</h2>
-  <p id="{uid}-confirm-text">{actionsCopy.replaceText}</p>
-  <div class="confirm-buttons">
-    <button type="button" class="act act--primary" onclick={replaceDraft}>{actionsCopy.replaceYes}</button>
-    <button type="button" class="act" bind:this={keepButton} onclick={keepDraft}>{actionsCopy.replaceNo}</button>
-  </div>
+  {#if ask}
+    <h2 class="confirm-title" id="{uid}-confirm-title">{ask.title}</h2>
+    <p id="{uid}-confirm-text">{ask.text}</p>
+    <div class="confirm-buttons">
+      <button type="button" class="act act--primary" onclick={confirmYes}>{ask.yes}</button>
+      <button type="button" class="act" bind:this={keepButton} onclick={closeAsk}>{ask.no}</button>
+    </div>
+  {/if}
 </dialog>

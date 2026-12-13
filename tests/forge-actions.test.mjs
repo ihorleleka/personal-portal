@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openLink, replaceNeedsConfirm, safeFileName, apmFile, zipFile, bundleFile, shareFragment, cliCommand, commandLongChars } from '../src/scripts/forge/actions.ts';
+import { openLink, safeFileName, apmFile, zipFile, bundleFile, shareFragment, cliCommand, commandLongChars } from '../src/scripts/forge/actions.ts';
 import { encodeLink, LINK_WARN_CHARS } from '../agent-bundler/src/core/index.ts';
 import { forge } from '../src/data/forge.ts';
-import { assembleBundle, newBundle, newManifest, parseManifest } from '../agent-bundler/src/core/index.ts';
+import { assembleBundle, newManifest, parseManifest } from '../agent-bundler/src/core/index.ts';
 
 const dec = new TextDecoder();
 const two = () => ({
@@ -58,15 +58,6 @@ test('shareFragment encodes the assembled bundle and flags long links', async ()
   const l = await shareFragment(big);
   assert.ok(l.hash.length > LINK_WARN_CHARS, String(l.hash.length));
   assert.equal(l.long, true);
-});
-
-test('replaceNeedsConfirm: only a non-empty draft that differs', () => {
-  const incoming = two();
-  assert.equal(replaceNeedsConfirm(newBundle(), incoming), false, 'untouched starter draft');
-  assert.equal(replaceNeedsConfirm(two(), incoming), false, 'same content');
-  const edited = newBundle();
-  edited.name = 'mine';
-  assert.equal(replaceNeedsConfirm(edited, incoming), true);
 });
 
 test('safeFileName', () => {

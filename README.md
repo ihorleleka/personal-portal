@@ -13,6 +13,10 @@ A visual composer for AI coding-agent setups, built on Microsoft's [APM (Agent P
 - **Review before you install.** A plain-words panel shows the commands a setup runs, literal secrets, plain `http://` sources, local folders and unpinned versions.
 - **Runs entirely in your browser.** Nothing is uploaded or tracked.
 
+Bundles you open from a link show up as a throwaway preview, so you can look around without touching your own. **Save to library** keeps one in your browser next to the bundles you built yourself, and a selector switches between them without losing progress.
+
+It pairs with [Local RAG Wiki](https://github.com/ihorleleka/Local-Rag-Wiki), a searchable project wiki that gives coding agents the contracts, decisions and rules of a repository. The `wiki-superpowers` sample setup installs it together with [superpowers](https://github.com/obra/superpowers) across a repository, and the CLI that applies a bundle lives in the [Agent Bundler repository](https://github.com/ihorleleka/agent-bundler).
+
 [Try a sample two-repo setup](https://ihorleleka.dev/forge/agent-bundler/#b=1.rZC7bsMwDEV3fwWBzE7T1VvGbgUKdGck2hasB0HSbj-_iF-I0aEoEE3SJXXJe9T1lPCTREPJDbxWGRM1YISpVkMxkkqIiwYrEkibCqCGpemGbqDsKwAARuuPCnJq5gvACa4dZQMlGxnaImA9wfX9DZRkCo7Wvt-2ANO-2vlyvqyiJ3US2ObCR49CHnAeIWMkBcwedAgx6j5tdZ2TrS6G0pHptuU9mIs4enoUiqfvw5tDLLbvwZQ9ZbeSWc5D8uVTCk6KltZekFOtmDhSzegG7Og0bcE2rK2UbEeuB-lPsF90A2Q-QD04PI_qfdR_iY6iRZ4P8Ac). It's early: ideas, issues and pull requests are welcome.
 
 ## How it's built
