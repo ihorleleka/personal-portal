@@ -395,6 +395,7 @@
     id="{uid}-actions"
     copy={actionsCopy}
     {cliCopy}
+    rev={s}
     repoCount={s.bundle.repos.length}
     selectedName={repo.name || copy.unnamedRepo}
     {blocked}

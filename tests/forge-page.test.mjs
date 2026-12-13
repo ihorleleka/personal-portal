@@ -69,7 +69,8 @@ test('forge composer has a Bundle view, share and download buttons, and a Review
 test('forge page has the CLI install section with its heading', () => {
   const doc = forgeHtml();
   assert.ok(doc.includes(forge.cli.title), 'cli heading missing');
-  assert.ok(doc.includes('@ihorleleka/agent-bundler') || doc.includes(forge.cli.note), 'cli note missing');
+  assert.ok(doc.includes(forge.cli.note), 'cli note missing');
+  assert.ok(doc.includes(forge.cli.button), 'cli copy button missing');
 });
 
 test('forge JS budget', () => {

@@ -19,8 +19,10 @@
     onshare: () => Promise<{ url: string; hash: string; long: boolean; stale: boolean }>;
     ondownload: (kind: DownloadKind) => void;
     id: string;
+    /** Changes whenever the bundle does; a shown command made from an older one is dropped. */
+    rev: unknown;
   }
-  let { copy, cliCopy, repoCount, selectedName, blocked, onshare, ondownload, id }: Props = $props();
+  let { copy, cliCopy, repoCount, selectedName, blocked, onshare, ondownload, id, rev }: Props = $props();
 
   let status = $state('');
   let fallbackUrl = $state('');
@@ -91,6 +93,17 @@
   let cliFailed = $state(false);
   let cliTimer: ReturnType<typeof setTimeout> | undefined;
   let cmdCode: HTMLElement | undefined = $state();
+  let cmdPre: HTMLElement | undefined = $state();
+  /** The `rev` the shown command was made from. */
+  let cmdRev: unknown;
+
+  $effect(() => {
+    if (rev !== cmdRev && command) {
+      command = '';
+      cliStatus = '';
+      cliFailed = false;
+    }
+  });
 
   async function copyCommand() {
     cliStatus = '';
@@ -99,6 +112,7 @@
     try {
       const r = await onshare();
       command = cliCommand(r.hash);
+      cmdRev = rev;
     } catch {
       command = '';
       cliFailed = true;
@@ -119,6 +133,7 @@
         sel?.removeAllRanges();
         sel?.addRange(range);
       }
+      cmdPre?.focus();
     }
   }
 
@@ -164,7 +179,7 @@
     <button type="button" class="act" onclick={copyCommand}>{cliCopy.button}</button>
     {#if command}
       <div class="cmd">
-        <pre tabindex="0" role="group" aria-label={cliCopy.label}><code bind:this={cmdCode}>{command}</code></pre>
+        <pre bind:this={cmdPre} tabindex="0" role="group" aria-label={cliCopy.label}><code bind:this={cmdCode}>{command}</code></pre>
       </div>
     {/if}
     <p class="actions-status" class:actions-status--error={cliFailed} role="status">{cliStatus}</p>
