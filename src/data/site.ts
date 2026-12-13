@@ -108,7 +108,7 @@ export const skillGroups: { title: string; items: string[] }[] = [
   },
   {
     title: 'Developer Tooling',
-    items: ['Roslyn analyzers', 'Source generators', 'Playwright', 'Python'],
+    items: ['Static analysis', 'Code generation', 'Playwright', 'Agent Bundler'],
   },
 ];
 
