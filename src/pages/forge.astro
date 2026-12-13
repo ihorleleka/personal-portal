@@ -12,6 +12,11 @@ import Composer from '../components/forge/Composer.svelte';
     <header class="forge-header">
       <a class="btn forge-back" href="/#hero">{forge.teleportBack}</a>
       <h1 class="forge-title">{forge.title}</h1>
+      <p class="forge-product">
+        <span>{forge.product.text}</span>
+        <a class="btn" href={forge.product.github.href} target="_blank" rel="noopener noreferrer" aria-label={forge.product.github.aria}>{forge.product.github.label}</a>
+        <a class="btn btn--purple" href={forge.product.npm.href} target="_blank" rel="noopener noreferrer" aria-label={forge.product.npm.aria}>{forge.product.npm.label}</a>
+      </p>
       <Fragment set:html={forgeHeaderSvg()} />
       <p class="forge-lead">{forge.lead}</p>
     </header>

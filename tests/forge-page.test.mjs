@@ -10,23 +10,48 @@ const forgeHtml = () => {
   return readFileSync('dist/forge/index.html', 'utf8');
 };
 
-test('forge page exists with one h1 "Agent Bundler"', () => {
+test('forge page exists with one h1 "Forge" and an Agent Bundler title', () => {
   const doc = forgeHtml();
   const h1s = doc.match(/<h1[\s>]/g) ?? [];
   assert.equal(h1s.length, 1);
-  const text = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(doc)[1].replace(/<[^>]+>/g, '');
-  assert.ok(text.includes('Agent Bundler'), text);
+  const text = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(doc)[1].replace(/<[^>]+>/g, '').trim();
+  assert.equal(text, 'Forge');
   const title = /<title>([\s\S]*?)<\/title>/.exec(doc)[1];
-  assert.ok(title.includes('Agent Bundler'), title);
+  assert.ok(title.includes('Forge') && title.includes('Agent Bundler'), title);
   for (const id of ['composer', 'get-started', 'how-it-works']) {
     assert.ok(doc.includes(`id="${id}"`), `missing #${id}`);
   }
 });
 
+test('forge header links the Agent Bundler CLI on GitHub and npm, opening in a new tab', () => {
+  const header = /<header class="forge-header"[\s\S]*?<\/header>/.exec(forgeHtml())?.[0] ?? '';
+  const links = [...header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, body]) => ({
+    href: /href="([^"]*)"/.exec(attrs)?.[1],
+    attrs,
+    name: /aria-label="([^"]*)"/.exec(attrs)?.[1] ?? body.replace(/<[^>]+>/g, '').trim(),
+    text: body.replace(/<[^>]+>/g, '').trim(),
+  }));
+  for (const [href, text] of [
+    ['https://github.com/ihorleleka/agent-bundler', 'GitHub'],
+    ['https://www.npmjs.com/package/@ihorleleka/agent-bundler', 'npm'],
+  ]) {
+    const a = links.find((l) => l.href === href);
+    assert.ok(a, `missing header link ${href}`);
+    assert.equal(a.text, text);
+    assert.match(a.attrs, /target="_blank"/);
+    assert.match(a.attrs, /rel="noopener noreferrer"/);
+    // the accessible name starts with the visible text and says it opens a new tab
+    assert.ok(a.name.startsWith(text) && /opens in new tab/.test(a.name), a.name);
+  }
+  assert.ok(header.includes(forge.product.text), 'product strip text missing');
+});
+
 test('forge is in nav, sitemap and llms.txt', () => {
   assert.ok(readFileSync('dist/index.html', 'utf8').includes('href="/forge/"'));
   assert.ok(readFileSync('dist/sitemap.xml', 'utf8').includes('<loc>https://ihorleleka.dev/forge/</loc>'));
-  assert.ok(readFileSync('dist/llms.txt', 'utf8').includes('https://ihorleleka.dev/forge/'));
+  const llms = readFileSync('dist/llms.txt', 'utf8');
+  assert.ok(llms.includes('https://ihorleleka.dev/forge/'));
+  assert.ok(llms.includes('Agent Bundler'), 'llms.txt should name Agent Bundler');
 });
 
 test('sitemap URL equals the forge canonical', () => {
@@ -49,7 +74,7 @@ const textOfId = (doc, id) => {
   return m ? m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() : undefined;
 };
 
-test('forge composer has a Bundle view, share and download buttons, and a Review region', () => {
+test('forge composer: install command first and primary, then share link, bundle file, plain APM files, and a Review region', () => {
   const doc = forgeHtml();
   const segs = [...doc.matchAll(/<label class="seg[^"]*"[^>]*>([\s\S]*?)<\/label>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
   assert.ok(segs.includes('Bundle'), `view switch: ${segs.join(', ')}`);
@@ -57,9 +82,20 @@ test('forge composer has a Bundle view, share and download buttons, and a Review
     const label = /aria-label="([^"]*)"/.exec(attrs);
     return (label ? label[1] : body.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
   });
-  for (const name of ['Copy share link', 'Download apm.yml', 'Download .zip', 'Download .agentbundle.yaml']) {
+  for (const name of ['Copy install command', 'Copy share link', 'Download .agentbundle.yaml', 'Download apm.yml', 'Download .zip']) {
     assert.ok(buttons.includes(name), `missing button "${name}" in ${JSON.stringify(buttons)}`);
   }
+  const at = (n) => buttons.indexOf(n);
+  assert.ok(at('Copy install command') < at('Copy share link'), 'install command must come before the share link');
+  assert.ok(at('Copy share link') < at('Download .agentbundle.yaml'));
+  assert.ok(at('Download .agentbundle.yaml') < at('Download apm.yml') && at('Download apm.yml') < at('Download .zip'));
+  const primary = [...doc.matchAll(/<button\b[^>]*class="[^"]*act--primary[^"]*"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
+  assert.ok(primary.includes('Copy install command'), `primary: ${JSON.stringify(primary)}`);
+  assert.ok(!primary.includes('Copy share link'));
+  // apm.yml and .zip are the quieter, secondary "plain APM files"
+  const plain = [...doc.matchAll(/<button\b[^>]*class="[^"]*act--plain[^"]*"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+  assert.deepEqual(plain, ['Download apm.yml', 'Download .zip']);
+  assert.ok(doc.includes(forge.actions.plainTitle) && doc.includes(forge.actions.plainHint), 'plain APM files label missing');
   const names = [...doc.matchAll(/<\w+\b[^>]*role="region"[^>]*>/g)].map(
     ([tag]) => /aria-label="([^"]*)"/.exec(tag)?.[1] ?? textOfId(doc, /aria-labelledby="([^"]*)"/.exec(tag)?.[1]),
   );
@@ -85,33 +121,41 @@ test('forge JS budget', () => {
   assert.ok(total <= 250 * 1024, `forge JS ${total} bytes gzip`);
 });
 
-test('forge guide has every command, an OS radio group, an example apm.yml and docs link', () => {
+test('forge guide teaches the CLI: every command, an OS radio group, the Actions example and docs links', () => {
   const doc = forgeHtml();
-  const text = doc.replace(/<[^>]+>/g, '');
+  const codes = [...doc.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) => m[1]);
+  const cli = 'npx @ihorleleka/agent-bundler@latest';
   for (const cmd of [
-    'brew install apm',
-    'curl -sSL https://aka.ms/apm-unix | sh',
-    'winget install --id Microsoft.APM --exact --source winget',
-    'irm https://aka.ms/apm-windows | iex',
-    'scoop install apm',
-    'apm --version',
-    'apm install --dry-run',
-    'apm install',
-    'apm install --frozen',
-    'apm install --update',
-    'unzip',
-    'Expand-Archive',
-    'apm approve',
+    'node --version',
+    'git --version',
+    'brew install node',
+    'winget install --id OpenJS.NodeJS.LTS --exact --source winget',
+    `${cli} apply &quot;&lt;link&gt;&quot;`,
+    `${cli} apply ./my-setup.agentbundle.yaml`,
+    `${cli} check ./my-setup.agentbundle.yaml`,
+    `${cli} diff ./my-setup.agentbundle.yaml`,
+    'npx -y @ihorleleka/agent-bundler@latest apply ./my-setup.agentbundle.yaml --yes --trust-all',
+    `${cli} update`,
+    `${cli} status`,
+    `${cli} share --pin`,
   ]) {
-    assert.ok(text.includes(cmd), `missing command: ${cmd}`);
+    assert.ok(codes.includes(cmd), `no <code> holds exactly: ${cmd}`);
   }
   const group = /<div[^>]*role="radiogroup"[^>]*data-os-switch[^>]*>([\s\S]*?)<\/div>/.exec(doc);
   assert.ok(group, 'OS radio group missing');
   const labels = [...group[1].matchAll(/<label[^>]*>([\s\S]*?)<\/label>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim());
   assert.deepEqual(labels, ['macOS', 'Linux', 'Windows']);
-  assert.match(doc, /<pre[^>]*>[\s\S]*?dependencies:[\s\S]*?<\/pre>/);
+  assert.match(doc, /<pre[^>]*>[\s\S]*?actions\/setup-node@v4[\s\S]*?--yes --trust-all[\s\S]*?<\/pre>/);
+  assert.match(doc, /<a[^>]*href="https:\/\/github\.com\/ihorleleka\/agent-bundler#readme"[^>]*rel="noopener noreferrer"/);
   assert.match(doc, /<a[^>]*href="https:\/\/microsoft\.github\.io\/apm\/"[^>]*rel="noopener noreferrer"/);
-  assert.doesNotMatch(text, /agentcompose|coming soon/i);
+  assert.doesNotMatch(doc.replace(/<[^>]+>/g, ''), /agentcompose|coming soon/i);
+});
+
+test('forge page no longer teaches a manual APM install', () => {
+  const text = forgeHtml().replace(/<[^>]+>/g, '');
+  for (const old of ['brew install apm', 'aka.ms/apm', 'Microsoft.APM', 'scoop install apm', 'apm install --frozen', 'apm install --dry-run', 'Expand-Archive', 'unzip ']) {
+    assert.ok(!text.includes(old), `still teaches: ${old}`);
+  }
 });
 
 test('forge guide without JS: commands sit under the right OS, copy buttons hidden', () => {
@@ -124,21 +168,12 @@ test('forge guide without JS: commands sit under the right OS, copy buttons hidd
   const labels = { mac: 'macOS', linux: 'Linux', windows: 'Windows' };
   for (const v of variants) assert.equal(v.tag, labels[v.os], `variant ${v.os} unlabelled`);
   const by = (os) => variants.filter((v) => v.os === os).flatMap((v) => v.cmds);
-  assert.ok(by('mac').includes('brew install apm'));
-  assert.ok(!by('linux').includes('brew install apm') && !by('windows').includes('brew install apm'));
-  assert.ok(by('windows').includes('winget install --id Microsoft.APM --exact --source winget'));
-  assert.ok(!by('mac').some((c) => c.startsWith('winget')) && !by('linux').some((c) => c.startsWith('winget')));
-  assert.ok(by('windows').some((c) => c.startsWith('Expand-Archive')) && by('mac').some((c) => c.startsWith('unzip')));
-  // whole commands, not substrings
-  const all = [...doc.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) => m[1]);
-  for (const c of ['apm install', 'apm install --dry-run', 'apm install --frozen', 'apm install --update', 'apm --version']) {
-    assert.ok(all.includes(c), `no <code> holds exactly: ${c}`);
-  }
-  for (const c of all.filter((c) => /^(unzip|Expand-Archive)/.test(c))) assert.ok(!c.includes('<bundle-name>') && !c.includes('&lt;'), c);
+  assert.deepEqual(by('mac'), ['brew install node']);
+  assert.deepEqual(by('windows'), ['winget install --id OpenJS.NodeJS.LTS --exact --source winget']);
+  assert.deepEqual(by('linux'), []);
   const buttons = [...doc.matchAll(/<button\b[^>]*data-copy[^>]*>/g)].map((m) => m[0]);
   assert.ok(buttons.length > 10);
   for (const b of buttons) assert.match(b, /\shidden[\s>=]/);
-  assert.equal(new Set(buttons.map((b) => /aria-label="([^"]*)"/.exec(b)?.[1])).size >= 10, true, 'copy buttons need distinct names');
+  assert.equal(new Set(buttons.map((b) => /aria-label="([^"]*)"/.exec(b)?.[1])).size, buttons.length, 'copy buttons need distinct names');
   assert.match(doc, /<ol class="steps" role="list">/);
-  assert.ok(doc.includes('microsoft/apm-sample-package#v1.0.0'));
 });

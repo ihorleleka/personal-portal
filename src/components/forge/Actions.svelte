@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Copy share link (always available) and the downloads (off while the bundle
-  // has errors, with the reason shown). Clipboard can be refused: then the URL
+  // Copy install command (primary), copy share link and QR code (always
+  // available), the .agentbundle.yaml download, then the plain APM downloads
+  // (apm.yml, .zip: off while the bundle has errors, with the reason shown). Clipboard can be refused: then the URL
   // is selected in a read-only field with a "press Ctrl+C" hint (ruling R7).
   import { tick } from 'svelte';
   import type { ActionsCopy, CliCopy } from '../../data/forge.ts';
@@ -151,41 +152,16 @@
 
 <section class="actions" aria-labelledby="{id}-title">
   <h2 class="visually-hidden" id="{id}-title">{copy.title}</h2>
+  <!-- primary: the install command; then the share link and its QR code -->
+  <h3 class="cli-title" id="{id}-cli-title">{cliCopy.title}</h3>
+  <p class="field-hint cli-note">{cliCopy.note}</p>
   <div class="actions-row">
-    <button type="button" class="act act--primary" onclick={share}>{copy.copyLink}</button>
+    <button type="button" class="act act--primary" onclick={copyCommand}>{cliCopy.button}</button>
+    <button type="button" class="act" onclick={share}>{copy.copyLink}</button>
     <button type="button" class="act" aria-expanded={!!qr} onclick={toggleQr}>{qr ? copy.hideQr : copy.showQr}</button>
-    <button
-      type="button"
-      class="act"
-      class:act--main={repoCount === 1}
-      disabled={!!blocked}
-      aria-describedby={blocked ? reasonId : undefined}
-      onclick={() => ondownload('apm')}
-    >{copy.downloadApm}{#if repoCount > 1}{' '}<span class="act-sub">{copy.downloadApmOf.replace('{repo}', selectedName)}</span>{/if}</button>
-    <button
-      type="button"
-      class="act"
-      class:act--main={repoCount > 1}
-      disabled={!!blocked}
-      aria-describedby={blocked ? reasonId : undefined}
-      onclick={() => ondownload('zip')}
-    >{copy.downloadZip}</button>
-    <!-- a sharing file (R15): never gated by errors -->
-    <button type="button" class="act" onclick={() => ondownload('bundle')}>{copy.downloadBundle}</button>
   </div>
 
-  {#if blocked}
-    <p class="actions-blocked" id={reasonId}>{blocked}</p>
-  {:else}
-    <p class="field-hint">{copy.filesHint}</p>
-  {/if}
-
-  <p class="actions-status" class:actions-status--error={failed} role="status">{status}</p>
-
   <div class="cli">
-    <h3 class="cli-title" id="{id}-cli-title">{cliCopy.title}</h3>
-    <p class="field-hint">{cliCopy.note}</p>
-    <button type="button" class="act" onclick={copyCommand}>{cliCopy.button}</button>
     {#if command}
       <div class="cmd">
         <pre bind:this={cmdPre} tabindex="0" role="group" aria-label={cliCopy.label}><code bind:this={cmdCode}>{command}</code></pre>
@@ -201,6 +177,8 @@
       {/if}
     </div>
   </div>
+
+  <p class="actions-status" class:actions-status--error={failed} role="status">{status}</p>
 
   {#if qr}
     <div class="qr">
@@ -229,6 +207,39 @@
     {/if}
     {#if longChars}
       <p class="actions-warn">{copy.linkLong.replace('{n}', String(longChars))}</p>
+    {/if}
+  </div>
+
+  <div class="actions-files">
+    <!-- a sharing file (R15): never gated by errors -->
+    <button type="button" class="act" onclick={() => ondownload('bundle')}>{copy.downloadBundle}</button>
+    <p class="field-hint">{copy.bundleHint}</p>
+  </div>
+
+  <!-- plain APM files: secondary, for using APM directly; they must install, so errors gate them -->
+  <div class="actions-plain" role="group" aria-labelledby="{id}-plain-title">
+    <p class="actions-plain-title" id="{id}-plain-title">{copy.plainTitle}</p>
+    <p class="field-hint">{copy.plainHint}</p>
+    <div class="actions-row actions-row--plain">
+      <button
+        type="button"
+        class="act act--plain"
+        disabled={!!blocked}
+        aria-describedby={blocked ? reasonId : undefined}
+        onclick={() => ondownload('apm')}
+      >{copy.downloadApm}{#if repoCount > 1}{' '}<span class="act-sub">{copy.downloadApmOf.replace('{repo}', selectedName)}</span>{/if}</button>
+      <button
+        type="button"
+        class="act act--plain"
+        disabled={!!blocked}
+        aria-describedby={blocked ? reasonId : undefined}
+        onclick={() => ondownload('zip')}
+      >{copy.downloadZip}</button>
+    </div>
+    {#if blocked}
+      <p class="actions-blocked" id={reasonId}>{blocked}</p>
+    {:else}
+      <p class="field-hint">{copy.filesHint}</p>
     {/if}
   </div>
 </section>
