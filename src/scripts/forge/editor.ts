@@ -2,7 +2,7 @@
 // of the first load). The page CSP blocks <style> elements and data: images,
 // so the view lives in a shadow root (style-mod then uses adoptedStyleSheets)
 // and the lint theme below replaces the default data: SVG markers with text.
-import type { Issue } from '../../forge/types.ts';
+import type { Issue } from '@agent-bundler/core';
 
 export interface EditorHandle {
   /** Replaces the text without reporting it back through onChange; not undoable. */

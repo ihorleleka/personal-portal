@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import svelte from '@astrojs/svelte';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   site: 'https://ihorleleka.dev',
@@ -12,6 +13,10 @@ export default defineConfig({
   // CSP hashes inlined <style> blocks.
   build: { inlineStylesheets: 'always' },
   vite: {
+    // The framework-free core lives in the agent-bundler git submodule.
+    resolve: {
+      alias: { '@agent-bundler/core': fileURLToPath(new URL('./agent-bundler/src/core/index.ts', import.meta.url)) },
+    },
     build: {
       // Inline the page scripts (a few KB) to save a request; Astro's CSP
       // hashes them. Never inline fonts: they are preloaded, and font-src

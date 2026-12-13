@@ -44,10 +44,10 @@ const labelOf = (id: string) => g.oses.find((o) => o.id === id)?.label ?? id;
               ))}
             </div>
           ))}
-          {step.id === 'place' && (
+          {step.id === 'ci' && (
             <div class="cmd-block">
               <p class="cmd-lead">{g.exampleTitle}</p>
-              <div class="cmd"><pre tabindex="0" role="group" aria-label={g.exampleTitle}><code>{g.example}</code></pre><button type="button" class="cmd-copy" data-copy hidden aria-label={`${g.copy}: apm.yml`}>{g.copy}</button></div>
+              <div class="cmd"><pre tabindex="0" role="group" aria-label={g.exampleTitle}><code>{g.example}</code></pre><button type="button" class="cmd-copy" data-copy hidden aria-label={`${g.copy}: ${g.exampleTitle}`}>{g.copy}</button></div>
             </div>
           )}
         </li>
@@ -68,6 +68,7 @@ const labelOf = (id: string) => g.oses.find((o) => o.id === id)?.label ?? id;
       ))}
     </div>
     <p class="guide-docs">{h.more} <a href={g.docs.href} target="_blank" rel="noopener noreferrer">{g.docs.label}<span class="visually-hidden"> (opens in new tab)</span></a>.</p>
+    <p class="guide-docs guide-docs--apm">{h.apmMore} <a href={g.apmDocs.href} target="_blank" rel="noopener noreferrer">{g.apmDocs.label}<span class="visually-hidden"> (opens in new tab)</span></a>.</p>
   </section>
 </div>
 

@@ -1,0 +1,3 @@
+[submodule "agent-bundler"]
+	path = agent-bundler
+	url = https://github.com/ihorleleka/agent-bundler

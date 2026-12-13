@@ -3,7 +3,7 @@ id: deploy
 kind: runbook
 scope: project-specific
 status: active
-last_verified: 2026-12-08
+last_verified: 2026-12-13
 applies_to:
   - deployment
 ---
@@ -19,12 +19,18 @@ You set up, change or debug the production deployment of ihorleleka.dev, or the 
 1. Run `npm test` locally; it builds and checks `dist/`.
 2. Cloudflare builds from the GitHub repository with build command
    `npm run build` and deploy command `npx wrangler deploy`, root `/`.
+   Workers Builds clones without git submodules, so `prebuild`
+   (`scripts/ensure-submodule.mjs`) runs `git submodule update --init --depth 1`
+   when `agent-bundler/` is empty; without it the build fails with
+   "Could not load agent-bundler/src/core/index.ts". The submodule is public
+   (https), so no credentials are needed.
    `wrangler.jsonc` serves `dist/` as static assets (no Worker code) with the
    404 page for unknown paths; its `name` (`personal-portal`) must match the
    project name in the dashboard. `public/_headers` sets security and cache
    headers. Set `NODE_VERSION=24` only if the build ignores `.nvmrc`.
 3. Every push to the production branch redeploys; other branches get preview
-   versions.
+   versions through `wrangler preview`, which fails ("missing a `previews`
+   block") unless `wrangler.jsonc` has a `previews` block (empty is fine).
 4. Custom domain: the domain is on Cloudflare Registrar, so add it under the
    Worker's Domains & Routes; DNS and TLS are created automatically.
    Optionally add `www` and redirect it to the apex.
@@ -61,7 +67,9 @@ You set up, change or debug the production deployment of ihorleleka.dev, or the 
 - `src/csp.ts`
 - `astro.config.mjs`
 - `.nvmrc`
+- `scripts/ensure-submodule.mjs`
+- `.gitmodules`
 
 ## Retrieval hints
 
-deploy, cloudflare, wrangler, workers static assets, cloudflare pages, custom domain, dns, production, preview url, node version
+deploy, cloudflare, wrangler, workers static assets, cloudflare pages, custom domain, dns, production, preview url, node version, submodule, agent-bundler, build failed

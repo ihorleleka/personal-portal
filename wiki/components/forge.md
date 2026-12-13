@@ -3,23 +3,27 @@ id: forge
 kind: reference
 scope: project-specific
 status: active
-last_verified: 2026-12-10
+last_verified: 2026-12-13
 applies_to:
   - forge
 ---
 
-# The Forge (/forge/)
+# Forge (/forge/), built with Agent Bundler
 
 ## Use this when
 
-You change the Forge page, its `src/forge/` logic, share links, downloads, the
-YAML editor, or anything that loads on `/forge/`.
+You change the Forge page (route `/forge/`, h1 "Forge"), its shared core, the
+install command, share links, downloads, the guide, the YAML editor, or
+anything that loads on `/forge/`.
 
 ## Summary
 
-An in-browser composer of Microsoft APM `apm.yml` agent setups across several
-repositories. It only writes files; APM's own `apm.yml` and `apm.lock.yaml`
-stay authoritative and APM does the installing. Fully static, no network.
+The Forge is an in-browser composer of Microsoft APM `apm.yml` agent setups
+across several repositories. It presents Agent Bundler (open-source npm CLI
+`@ihorleleka/agent-bundler`, source in the `agent-bundler/` submodule) as the
+product: the page makes links and copy-paste CLI commands, and the CLI writes
+each `apm.yml` and runs APM (the engine). The page does not teach a manual APM
+install. Fully static, no network.
 
 ## Key facts
 
@@ -28,8 +32,9 @@ stay authoritative and APM does the installing. Fully static, no network.
   YAML view edits the selected repository's text. A bundle is those documents
   plus a name.
 - Stack: a Svelte 5 island on `/forge/` only, never the home page. Pure logic
-  lives in `src/forge/*.ts` (framework-free, erasable TypeScript, imports with
-  `.ts` extensions, tested directly by `node --test`); browser glue in
+  lives in the `agent-bundler/` git submodule (`src/core/`, imported as
+  `@agent-bundler/core`; framework-free, erasable TypeScript, tested by
+  `node --test` through relative paths; the same package ships the CLI); browser glue in
   `src/scripts/forge/`; copy in `src/data/forge.ts`. Controls are disabled
   until the island mounts so the no-JS page does not look usable.
 - Share link: `/forge/#b=1.<base64url(deflate-raw(bundle yaml))>`. An unknown
@@ -41,15 +46,38 @@ stay authoritative and APM does the installing. Fully static, no network.
   no `..`, no empty segment, no backslash. A repo path must not equal or pass
   through a file the zip writes (`.agentbundle.yaml`, another repo's
   `apm.yml`), compared case-insensitively; the zip rejects duplicate entries.
-- Errors disable the `apm.yml` and zip downloads, never the share link or the
-  `.agentbundle.yaml` download (a sharing artifact, not an install file). Review
-  flags only warn.
+- Action order (decision 2026-12-13): "Copy install command" is the primary
+  button, then "Copy share link" and QR, then "Download .agentbundle.yaml",
+  then the quieter "Plain APM files" group (`apm.yml` of the selected repo and
+  the `.zip`) for people who use APM directly.
+- Errors disable the `apm.yml` and zip downloads, never the install command,
+  the share link or the `.agentbundle.yaml` download (a sharing artifact, not
+  an install file). The CLI validates with the same core and refuses an invalid
+  bundle; the review's error help says so. Review flags only warn.
 - Downloaded bundle file is named `<bundle-name>.agentbundle.yaml` (browsers
   may rename leading-dot files); inside the zip it stays `.agentbundle.yaml`.
+- Install command: the button makes the share link from the current bundle
+  and shows `npx @ihorleleka/agent-bundler@latest apply "<link>"` with the
+  production base `https://ihorleleka.dev/forge/` (`cliCommand` in
+  `src/scripts/forge/actions.ts`); the link is quoted because bash/zsh drop
+  everything after `#`. A long command and a command made from the last parsed
+  version (YAML errors) are warned about; a shown command is dropped when the
+  bundle changes.
+- Header: h1 "Forge" and a product strip linking the GitHub repo and the npm
+  package (new-tab links, names "GitHub, … (opens in new tab)"). `forgeMeta`
+  title "Forge — Agent Bundler, …" feeds `<title>` and `llms.txt`.
+- Get started guide: Node 20.12+ and git (APM is fetched and checksum-verified
+  by the CLI), `apply "<link>"`, `apply`/`check`/`diff` a bundle file, CI with
+  `--yes --trust-all` plus a GitHub Actions snippet, `update`/`status`/
+  `share --pin`. The OS selector only switches the Node install hint. Docs link
+  is the CLI README; APM docs are a secondary "powered by APM" link. How-it-works
+  cards must stay accurate to `agent-bundler/README.md` (trust: approval gate on
+  unless `--trust-all`, link approvals dropped unless `--trust-all` or
+  `--keep-approvals`; CI: `--yes` only skips the question).
 - Clipboard writes fall back to selecting the text with a "press Ctrl/Cmd+C"
   message when the Clipboard API fails.
 - Review flags (unreadable, runs a command, possible secret, insecure source,
-  local folder, unpinned) are computed from the raw YAML of both `dependencies` and
+  local folder, unpinned, pre-approved executables) are computed from the raw YAML of both `dependencies` and
   `devDependencies` with aliases and merge keys resolved (re-parsed with
   `merge: true`, because APM's YAML 1.1 loader honours `<<`, then
   `toJS({ maxAliasCount: 100 })`), not the form view, so no entry shape, block,
@@ -71,9 +99,10 @@ stay authoritative and APM does the installing. Fully static, no network.
 
 ## Evidence
 
-- `src/forge/link.ts`
-- `src/forge/yaml-io.ts`
-- `src/forge/review.ts`
+- `agent-bundler/src/core/link.ts`
+- `agent-bundler/src/core/yaml-io.ts`
+- `agent-bundler/src/core/review.ts`
+- `src/components/forge/Actions.svelte`
 - `src/scripts/forge/editor.ts`
 - `tests/forge-page.test.mjs`
 - A generated two-repo bundle passed `apm install --dry-run` with APM 0.39.4
@@ -81,4 +110,4 @@ stay authoritative and APM does the installing. Fully static, no network.
 
 ## Retrieval hints
 
-forge, apm.yml, share link, #b=, agentbundle, composer, svelte island, codemirror csp, teleport pad
+forge, agent bundler, cli command, npx apply, install command, plain apm files, get started guide, apm.yml, share link, #b=, agentbundle, composer, svelte island, codemirror csp, teleport pad

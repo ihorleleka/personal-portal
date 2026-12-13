@@ -1,6 +1,8 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"]
+  "exclude": ["dist", "agent-bundler"],
+  "compilerOptions": {
+    "paths": { "@agent-bundler/core": ["./agent-bundler/src/core/index.ts"] }
+  }
 }
-

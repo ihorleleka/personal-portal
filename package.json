@@ -8,9 +8,10 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "node scripts/ensure-submodule.mjs",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "astro build && node --test tests/",
+    "test": "astro build && node --import ./tests/register-alias.mjs --test tests/",
     "check": "astro check"
   },
   "dependencies": {
@@ -31,7 +32,6 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "ajv": "^8.20.0",
     "typescript": "^6.0.3"
   }
 }

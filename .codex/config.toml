@@ -1,6 +1,6 @@
 [mcp_servers.wiki-manager]
-command = "node"
-args = [".agents/run-wiki-manager.mcp.js"]
+command = "npx"
+args = ["-y", "@ihorleleka/wiki-kit@0.5.1", "mcp"]
 startup_timeout_sec = 150.0
 tool_timeout_sec = 120.0
 

@@ -1,8 +1,8 @@
 <script lang="ts">
   // One dependencies.mcp entry: a registry name, or a self-defined server
   // (registry: false) with a transport and its command or URL.
-  import { TRANSPORTS } from '../../forge/types.ts';
-  import type { Edit, McpEntry } from '../../forge/types.ts';
+  import { TRANSPORTS } from '@agent-bundler/core';
+  import type { Edit, McpEntry } from '@agent-bundler/core';
   import type { ComposerCopy } from '../../data/forge.ts';
   import { mapEdits, mcpKindChange } from '../../scripts/forge/store.ts';
 

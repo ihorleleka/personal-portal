@@ -1,10 +1,8 @@
 // Share links, opening links and downloads. Plain TS: everything but the two
 // DOM helpers (copyText, saveFile) runs in node tests. Opened links are
 // untrusted text: callers only ever render it as text or editor content.
-import { decodeLink, encodeLink, LINK_WARN_CHARS } from '../../forge/link.ts';
-import { assembleBundle, newBundle, splitBundle } from '../../forge/yaml-io.ts';
-import { bundleFiles, createZip } from '../../forge/zip.ts';
-import type { Bundle } from '../../forge/types.ts';
+import { decodeLink, encodeLink, LINK_WARN_CHARS, assembleBundle, newBundle, splitBundle, bundleFiles, createZip } from '@agent-bundler/core';
+import type { Bundle } from '@agent-bundler/core';
 import { forge } from '../../data/forge.ts';
 
 /** Picks `[one, many]` for `n` and fills `{n}`. */
@@ -41,6 +39,19 @@ export function replaceNeedsConfirm(current: Bundle, incoming: Bundle): boolean 
 export async function shareFragment(b: Bundle): Promise<{ hash: string; long: boolean }> {
   const hash = `#${await encodeLink(assembleBundle(b))}`;
   return { hash, long: hash.length > LINK_WARN_CHARS };
+}
+
+/** The terminal command that applies a share link; `fragment` is `b=1.…` (a leading `#` is tolerated). The link is quoted because `#` starts a comment in bash and zsh. */
+export function cliCommand(fragment: string, base = 'https://ihorleleka.dev/forge/'): string {
+  return `npx @ihorleleka/agent-bundler@latest apply "${base}#${fragment.replace(/^#/, '')}"`;
+}
+
+/**
+ * How long the install command is, to warn about (0 = no warning): when its link is long, or the command
+ * itself passes the warning size (cmd.exe takes about 8,000 characters).
+ */
+export function commandLongChars(command: string, linkLong: boolean): number {
+  return linkLong || command.length > LINK_WARN_CHARS ? command.length : 0;
 }
 
 /** Clipboard write; false when the browser refuses (no permission, insecure context, no API). */

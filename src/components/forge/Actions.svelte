@@ -1,25 +1,29 @@
 <script lang="ts">
-  // Copy share link (always available) and the downloads (off while the bundle
-  // has errors, with the reason shown). Clipboard can be refused: then the URL
+  // Copy install command (primary), copy share link and QR code (always
+  // available), the .agentbundle.yaml download, then the plain APM downloads
+  // (apm.yml, .zip: off while the bundle has errors, with the reason shown). Clipboard can be refused: then the URL
   // is selected in a read-only field with a "press Ctrl+C" hint (ruling R7).
   import { tick } from 'svelte';
-  import type { ActionsCopy } from '../../data/forge.ts';
+  import type { ActionsCopy, CliCopy } from '../../data/forge.ts';
   import { makeQr } from '../../forge/qr.ts';
   import type { Qr } from '../../forge/qr.ts';
-  import { copyText } from '../../scripts/forge/actions.ts';
+  import { cliCommand, commandLongChars, copyText } from '../../scripts/forge/actions.ts';
   import type { DownloadKind } from '../../scripts/forge/actions.ts';
 
   interface Props {
     copy: ActionsCopy;
+    cliCopy: CliCopy;
     repoCount: number;
     selectedName: string;
     /** Why downloads are off; empty when they are on. */
     blocked: string;
-    onshare: () => Promise<{ url: string; long: boolean; stale: boolean }>;
+    onshare: () => Promise<{ url: string; hash: string; long: boolean; stale: boolean }>;
     ondownload: (kind: DownloadKind) => void;
     id: string;
+    /** Changes whenever the bundle does; a shown command made from an older one is dropped. */
+    rev: unknown;
   }
-  let { copy, repoCount, selectedName, blocked, onshare, ondownload, id }: Props = $props();
+  let { copy, cliCopy, repoCount, selectedName, blocked, onshare, ondownload, id, rev }: Props = $props();
 
   let status = $state('');
   let fallbackUrl = $state('');
@@ -84,39 +88,95 @@
     }
   }
 
+  // CLI command: made fresh from the current bundle on each press, then shown so it can be read.
+  let command = $state('');
+  let cliStatus = $state('');
+  let cliFailed = $state(false);
+  let cliTimer: ReturnType<typeof setTimeout> | undefined;
+  let cmdCode: HTMLElement | undefined = $state();
+  let cmdPre: HTMLElement | undefined = $state();
+  /** The `rev` the shown command was made from. */
+  let cmdRev: unknown;
+  /** Same warnings as the share link: a long command (its length, 0 = none) and a link from the last good bundle. */
+  let cmdLong = $state(0);
+  let cmdStale = $state(false);
+
+  $effect(() => {
+    if (rev !== cmdRev && command) {
+      command = '';
+      cliStatus = '';
+      cliFailed = false;
+      cmdLong = 0;
+      cmdStale = false;
+    }
+  });
+
+  async function copyCommand() {
+    cliStatus = '';
+    cliFailed = false;
+    clearTimeout(cliTimer);
+    try {
+      const r = await onshare();
+      command = cliCommand(r.hash);
+      cmdRev = rev;
+      cmdLong = commandLongChars(command, r.long);
+      cmdStale = r.stale;
+    } catch {
+      command = '';
+      cmdLong = 0;
+      cmdStale = false;
+      cliFailed = true;
+      cliStatus = cliCopy.failed;
+      return;
+    }
+    await tick();
+    if (await copyText(command)) {
+      cliStatus = cliCopy.copied;
+      cliTimer = setTimeout(() => (cliStatus = ''), 4000);
+    } else {
+      // same fallback as the share link: select the text and say how to copy it
+      cliStatus = cliCopy.copyFallback;
+      const range = document.createRange();
+      if (cmdCode) {
+        range.selectNodeContents(cmdCode);
+        const sel = getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+      cmdPre?.focus();
+    }
+  }
+
   const reasonId = `${id}-blocked`;
 </script>
 
 <section class="actions" aria-labelledby="{id}-title">
   <h2 class="visually-hidden" id="{id}-title">{copy.title}</h2>
+  <!-- primary: the install command; then the share link and its QR code -->
+  <h3 class="cli-title" id="{id}-cli-title">{cliCopy.title}</h3>
+  <p class="field-hint cli-note">{cliCopy.note}</p>
   <div class="actions-row">
-    <button type="button" class="act act--primary" onclick={share}>{copy.copyLink}</button>
+    <button type="button" class="act act--primary" onclick={copyCommand}>{cliCopy.button}</button>
+    <button type="button" class="act" onclick={share}>{copy.copyLink}</button>
     <button type="button" class="act" aria-expanded={!!qr} onclick={toggleQr}>{qr ? copy.hideQr : copy.showQr}</button>
-    <button
-      type="button"
-      class="act"
-      class:act--main={repoCount === 1}
-      disabled={!!blocked}
-      aria-describedby={blocked ? reasonId : undefined}
-      onclick={() => ondownload('apm')}
-    >{copy.downloadApm}{#if repoCount > 1}{' '}<span class="act-sub">{copy.downloadApmOf.replace('{repo}', selectedName)}</span>{/if}</button>
-    <button
-      type="button"
-      class="act"
-      class:act--main={repoCount > 1}
-      disabled={!!blocked}
-      aria-describedby={blocked ? reasonId : undefined}
-      onclick={() => ondownload('zip')}
-    >{copy.downloadZip}</button>
-    <!-- a sharing file (R15): never gated by errors -->
-    <button type="button" class="act" onclick={() => ondownload('bundle')}>{copy.downloadBundle}</button>
   </div>
 
-  {#if blocked}
-    <p class="actions-blocked" id={reasonId}>{blocked}</p>
-  {:else}
-    <p class="field-hint">{copy.filesHint}</p>
-  {/if}
+  <div class="cli">
+    {#if command}
+      <div class="cmd">
+        <pre bind:this={cmdPre} tabindex="0" role="group" aria-label={cliCopy.label}><code bind:this={cmdCode}>{command}</code></pre>
+      </div>
+    {/if}
+    <p class="actions-status" class:actions-status--error={cliFailed} role="status">{cliStatus}</p>
+    <div class="actions-notes" role="status">
+      {#if cmdStale}
+        <p class="field-hint">{copy.linkStale}</p>
+      {/if}
+      {#if cmdLong}
+        <p class="actions-warn">{cliCopy.commandLong.replace('{n}', String(cmdLong))}</p>
+      {/if}
+    </div>
+  </div>
 
   <p class="actions-status" class:actions-status--error={failed} role="status">{status}</p>
 
@@ -147,6 +207,39 @@
     {/if}
     {#if longChars}
       <p class="actions-warn">{copy.linkLong.replace('{n}', String(longChars))}</p>
+    {/if}
+  </div>
+
+  <div class="actions-files">
+    <!-- a sharing file (R15): never gated by errors -->
+    <button type="button" class="act" onclick={() => ondownload('bundle')}>{copy.downloadBundle}</button>
+    <p class="field-hint">{copy.bundleHint}</p>
+  </div>
+
+  <!-- plain APM files: secondary, for using APM directly; they must install, so errors gate them -->
+  <div class="actions-plain" role="group" aria-labelledby="{id}-plain-title">
+    <p class="actions-plain-title" id="{id}-plain-title">{copy.plainTitle}</p>
+    <p class="field-hint">{copy.plainHint}</p>
+    <div class="actions-row actions-row--plain">
+      <button
+        type="button"
+        class="act act--plain"
+        disabled={!!blocked}
+        aria-describedby={blocked ? reasonId : undefined}
+        onclick={() => ondownload('apm')}
+      >{copy.downloadApm}{#if repoCount > 1}{' '}<span class="act-sub">{copy.downloadApmOf.replace('{repo}', selectedName)}</span>{/if}</button>
+      <button
+        type="button"
+        class="act act--plain"
+        disabled={!!blocked}
+        aria-describedby={blocked ? reasonId : undefined}
+        onclick={() => ondownload('zip')}
+      >{copy.downloadZip}</button>
+    </div>
+    {#if blocked}
+      <p class="actions-blocked" id={reasonId}>{blocked}</p>
+    {:else}
+      <p class="field-hint">{copy.filesHint}</p>
     {/if}
   </div>
 </section>

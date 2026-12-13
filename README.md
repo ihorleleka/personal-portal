@@ -25,7 +25,7 @@ A fully static [Astro](https://astro.build) site on Cloudflare, with a strict ha
 
 ## Run it locally
 
-Requires Node 24.
+Requires Node 24. Clone with `--recurse-submodules` (or run `git submodule update --init`): the core lives in the `agent-bundler/` submodule. Run a single test file with `node --import ./tests/register-alias.mjs --test <file>`.
 
 ```sh
 npm install

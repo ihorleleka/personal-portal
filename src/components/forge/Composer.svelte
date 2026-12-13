@@ -9,20 +9,18 @@
   import { clearDraftText, loadDraft, loadDraftText, saveDraft, saveDraftText } from '../../scripts/forge/storage.ts';
   import { downloadFile, openLink, plural, replaceNeedsConfirm, saveFile, shareFragment } from '../../scripts/forge/actions.ts';
   import type { DownloadKind } from '../../scripts/forge/actions.ts';
-  import { assembleBundle, manifestView, newBundle, splitBundle } from '../../forge/yaml-io.ts';
-  import { validateBundle } from '../../forge/validate.ts';
-  import { reviewBundle } from '../../forge/review.ts';
-  import type { Bundle, Edit } from '../../forge/types.ts';
+  import { assembleBundle, manifestView, newBundle, splitBundle, validateBundle, reviewBundle } from '@agent-bundler/core';
+  import type { Bundle, Edit } from '@agent-bundler/core';
   import RepoTabs from './RepoTabs.svelte';
   import ManifestForm from './ManifestForm.svelte';
   import YamlEditor from './YamlEditor.svelte';
   import BundlePreview from './BundlePreview.svelte';
   import Review from './Review.svelte';
   import Actions from './Actions.svelte';
-  import type { ActionsCopy, ComposerCopy, FlagsCopy, ReviewCopy } from '../../data/forge.ts';
+  import type { ActionsCopy, CliCopy, ComposerCopy, FlagsCopy, ReviewCopy } from '../../data/forge.ts';
 
-  interface Props { copy: ComposerCopy; reviewCopy: ReviewCopy; flagsCopy: FlagsCopy; actionsCopy: ActionsCopy }
-  let { copy, reviewCopy, flagsCopy, actionsCopy }: Props = $props();
+  interface Props { copy: ComposerCopy; reviewCopy: ReviewCopy; flagsCopy: FlagsCopy; actionsCopy: ActionsCopy; cliCopy: CliCopy }
+  let { copy, reviewCopy, flagsCopy, actionsCopy, cliCopy }: Props = $props();
 
   const uid = $props.id();
   const store = createStore(newBundle());
@@ -40,7 +38,7 @@
   const paused = $derived(s.textIssues.length > 0);
   const issues = $derived(paused ? [] : validateBundle(s.bundle));
   const repoIssues = $derived(issues.filter((i) => i.repo === s.selected));
-  const review = $derived(reviewBundle(s.bundle));
+  const review = $derived(reviewBundle(s.bundle, reviewCopy));
   const bundleText = $derived(view === 'bundle' ? assembleBundle(s.bundle) : '');
   const blocked = $derived(
     paused ? actionsCopy.disabledPaused : issues.length ? plural(issues.length, actionsCopy.disabled) : '',
@@ -143,7 +141,7 @@
     flushText();
     const { hash, long } = await shareFragment(store.get().bundle);
     clearLinkHash();
-    return { url: location.origin + location.pathname + location.search + hash, long, stale: store.get().textIssues.length > 0 };
+    return { url: location.origin + location.pathname + location.search + hash, hash, long, stale: store.get().textIssues.length > 0 };
   }
 
   /** apm.yml and the zip must install, so errors gate them; the bundle file is for sharing and is never gated (R15). */
@@ -396,6 +394,8 @@
   <Actions
     id="{uid}-actions"
     copy={actionsCopy}
+    {cliCopy}
+    rev={s}
     repoCount={s.bundle.repos.length}
     selectedName={repo.name || copy.unnamedRepo}
     {blocked}

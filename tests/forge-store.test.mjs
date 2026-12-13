@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore, targetEdits, lintIssues, mapEdits, mcpKindChange } from '../src/scripts/forge/store.ts';
-import { newBundle, newManifest, parseManifest, manifestView } from '../src/forge/yaml-io.ts';
+import { newBundle, newManifest, parseManifest, manifestView } from '../agent-bundler/src/core/index.ts';
 
 const record = (store) => {
   const calls = [];
