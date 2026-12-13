@@ -104,7 +104,7 @@ export const forge = {
     targets: 'Targets:',
     noTargets: 'none',
     flagsTitle: 'Check these before you install',
-    noFlags: 'Nothing flagged in dependencies or devDependencies: no commands, plain http://, literal secrets, local folders or unpinned packages.',
+    noFlags: 'Nothing flagged in dependencies or devDependencies: no commands, plain http://, literal secrets, local folders, unpinned packages or executables approved in advance.',
     noErrors: 'No errors.',
     errors: ['{n} error', '{n} errors'],
     errorsHelp: 'apm.yml and .zip downloads are off until they are fixed.',
@@ -124,6 +124,7 @@ export const forge = {
     unreadable: 'Could not read this manifest safely (too many YAML aliases or a broken reference). Inspect the YAML before you install it.',
     credentials: 'has a user name or password written into its URL',
     localPath: 'is a folder, not part of this bundle',
+    preApproved: 'arrives with executables already approved; approvals should be your own decision',
   },
   /** Plain-spoken risk flags: what each one means for the person installing. */
   flags: {
@@ -146,6 +147,10 @@ export const forge = {
     'local-path': {
       title: 'Local folder',
       text: 'The bundle and the link carry apm.yml only, not the files in this folder. The install only works where the folder already exists in the repository. To share it, push it to git and add it as owner/repo/path#ref.',
+    },
+    'pre-approved': {
+      title: 'Pre-approved',
+      text: 'This apm.yml arrives with executables already approved. Approving is your decision: remove the approval or check each one before you install.',
     },
     unpinned: {
       title: 'Not pinned',
