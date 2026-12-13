@@ -26,14 +26,18 @@ test('portal wording wins', () => {
   assert.ok(real.label.endsWith(forge.review.localPath), real.label);
 });
 
-test('every flag kind the core can emit has portal copy', () => {
-  // Keep in step with FlagKind in agent-bundler/src/core/review.ts.
-  const kinds = ['unreadable', 'runs-command', 'possible-secret', 'insecure-source', 'local-path', 'unpinned', 'pre-approved'];
-  const src = readFileSync('agent-bundler/src/core/review.ts', 'utf8');
-  for (const k of kinds) assert.ok(src.includes(`'${k}'`), `${k} no longer in core review.ts`);
+test('every flag kind the core can emit has portal copy and a Review group', () => {
+  const quoted = (text) => [...text.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const union = /export type FlagKind =([^;]+);/.exec(readFileSync('agent-bundler/src/core/review.ts', 'utf8'));
+  assert.ok(union, 'FlagKind union not found in agent-bundler/src/core/review.ts');
+  const kinds = quoted(union[1]);
+  assert.ok(kinds.length > 0, 'no kinds parsed from FlagKind');
   for (const k of kinds) {
     assert.ok(forge.flags[k]?.title && forge.flags[k]?.text, `forge.flags[${k}] missing`);
   }
+  const list = /const KINDS: FlagKind\[\] = \[([^\]]+)\]/.exec(readFileSync('src/components/forge/Review.svelte', 'utf8'));
+  assert.ok(list, 'KINDS list not found in Review.svelte');
+  assert.deepEqual([...quoted(list[1])].sort(), [...kinds].sort(), 'Review.svelte KINDS differs from FlagKind');
 });
 
 test('an approved executable yields a pre-approved flag in portal wording', () => {
