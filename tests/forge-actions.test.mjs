@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openLink, replaceNeedsConfirm, safeFileName, apmFile, zipFile, bundleFile, shareFragment } from '../src/scripts/forge/actions.ts';
-import { encodeLink, LINK_WARN_CHARS } from '../src/forge/link.ts';
+import { encodeLink, LINK_WARN_CHARS } from '../agent-bundler/src/core/index.ts';
 import { forge } from '../src/data/forge.ts';
-import { assembleBundle, newBundle, newManifest, parseManifest } from '../src/forge/yaml-io.ts';
+import { assembleBundle, newBundle, newManifest, parseManifest } from '../agent-bundler/src/core/index.ts';
 
 const dec = new TextDecoder();
 const two = () => ({
@@ -101,7 +101,7 @@ test('download files: apm.yml per repo, <name>.zip, .agentbundle.yaml', () => {
 });
 
 test('openLink: a link that inflates past 1 MB is too-large, with its own copy', async () => {
-  const { encodeLink } = await import('../src/forge/link.ts');
+  const { encodeLink } = await import('../agent-bundler/src/core/index.ts');
   const { forge } = await import('../src/data/forge.ts');
   const hash = `#${await encodeLink('name: x\n'.repeat(200_000))}`;
   assert.deepEqual(await openLink(hash), { kind: 'error', error: 'too-large' });

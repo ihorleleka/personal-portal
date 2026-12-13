@@ -3,7 +3,7 @@
   // flags grouped by kind. It is the security surface for people opening
   // someone else's link, so flags come first and say plainly what they mean.
   // Flag labels quote bundle content: rendered as text only.
-  import type { FlagKind, PackageItem, RepoItems, Review } from '../../forge/review.ts';
+  import type { FlagKind, PackageItem, RepoItems, Review } from '@agent-bundler/core';
   import type { FlagsCopy, ReviewCopy } from '../../data/forge.ts';
   import { plural } from '../../scripts/forge/actions.ts';
 
@@ -20,7 +20,7 @@
   }
   let { copy, flags, review, extraErrors, repoNames, opened, id }: Props = $props();
 
-  const KINDS: FlagKind[] = ['unreadable', 'runs-command', 'possible-secret', 'insecure-source', 'local-path', 'unpinned'];
+  const KINDS: FlagKind[] = ['unreadable', 'runs-command', 'possible-secret', 'insecure-source', 'local-path', 'unpinned', 'pre-approved'];
   const errors = $derived(review.errors + extraErrors);
   const groups = $derived(
     KINDS.map((kind) => ({ kind, items: review.flags.filter((f) => f.kind === kind) })).filter((g) => g.items.length),

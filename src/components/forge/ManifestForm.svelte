@@ -2,8 +2,8 @@
   // The form projection of one apm.yml. Every input calls `onedit` with a
   // path-level edit; values come back through `mv` (no binding into the doc).
   import type { Document } from 'yaml';
-  import { TARGETS } from '../../forge/types.ts';
-  import type { Edit, Issue, ManifestView } from '../../forge/types.ts';
+  import { TARGETS } from '@agent-bundler/core';
+  import type { Edit, Issue, ManifestView } from '@agent-bundler/core';
   import { targetEdits } from '../../scripts/forge/store.ts';
   import type { ComposerCopy } from '../../data/forge.ts';
   import PackageRow from './PackageRow.svelte';

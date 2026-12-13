@@ -1,10 +1,8 @@
 // Share links, opening links and downloads. Plain TS: everything but the two
 // DOM helpers (copyText, saveFile) runs in node tests. Opened links are
 // untrusted text: callers only ever render it as text or editor content.
-import { decodeLink, encodeLink, LINK_WARN_CHARS } from '../../forge/link.ts';
-import { assembleBundle, newBundle, splitBundle } from '../../forge/yaml-io.ts';
-import { bundleFiles, createZip } from '../../forge/zip.ts';
-import type { Bundle } from '../../forge/types.ts';
+import { decodeLink, encodeLink, LINK_WARN_CHARS, assembleBundle, newBundle, splitBundle, bundleFiles, createZip } from '@agent-bundler/core';
+import type { Bundle } from '@agent-bundler/core';
 import { forge } from '../../data/forge.ts';
 
 /** Picks `[one, many]` for `n` and fills `{n}`. */

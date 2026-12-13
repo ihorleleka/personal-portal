@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "astro build && node --test tests/",
+    "test": "astro build && node --import ./tests/register-alias.mjs --test tests/",
     "check": "astro check"
   },
   "dependencies": {

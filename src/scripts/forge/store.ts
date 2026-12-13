@@ -3,9 +3,8 @@
 // Svelte) so node can test it; components mirror it through `subscribe`.
 import { isScalar, isSeq } from 'yaml';
 import type { Document, Node } from 'yaml';
-import { applyEdit, manifestView, newManifest, parseManifest } from '../../forge/yaml-io.ts';
-import { validateManifest } from '../../forge/validate.ts';
-import type { Bundle, Edit, Issue, McpEntry, RepoEntry } from '../../forge/types.ts';
+import { applyEdit, manifestView, newManifest, parseManifest, validateManifest } from '@agent-bundler/core';
+import type { Bundle, Edit, Issue, McpEntry, RepoEntry } from '@agent-bundler/core';
 
 /** What caused a change: a form edit, editor text, or a whole bundle loaded. */
 export type Origin = 'form' | 'text' | 'load';

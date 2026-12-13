@@ -9,10 +9,8 @@
   import { clearDraftText, loadDraft, loadDraftText, saveDraft, saveDraftText } from '../../scripts/forge/storage.ts';
   import { downloadFile, openLink, plural, replaceNeedsConfirm, saveFile, shareFragment } from '../../scripts/forge/actions.ts';
   import type { DownloadKind } from '../../scripts/forge/actions.ts';
-  import { assembleBundle, manifestView, newBundle, splitBundle } from '../../forge/yaml-io.ts';
-  import { validateBundle } from '../../forge/validate.ts';
-  import { reviewBundle } from '../../forge/review.ts';
-  import type { Bundle, Edit } from '../../forge/types.ts';
+  import { assembleBundle, manifestView, newBundle, splitBundle, validateBundle, reviewBundle } from '@agent-bundler/core';
+  import type { Bundle, Edit } from '@agent-bundler/core';
   import RepoTabs from './RepoTabs.svelte';
   import ManifestForm from './ManifestForm.svelte';
   import YamlEditor from './YamlEditor.svelte';
@@ -40,7 +38,7 @@
   const paused = $derived(s.textIssues.length > 0);
   const issues = $derived(paused ? [] : validateBundle(s.bundle));
   const repoIssues = $derived(issues.filter((i) => i.repo === s.selected));
-  const review = $derived(reviewBundle(s.bundle));
+  const review = $derived(reviewBundle(s.bundle, reviewCopy));
   const bundleText = $derived(view === 'bundle' ? assembleBundle(s.bundle) : '');
   const blocked = $derived(
     paused ? actionsCopy.disabledPaused : issues.length ? plural(issues.length, actionsCopy.disabled) : '',

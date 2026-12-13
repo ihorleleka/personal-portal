@@ -2,7 +2,7 @@
   // Bundle name plus one ARIA tab per repository (arrow keys move and select),
   // with the selected repository's name and path fields.
   import { tick } from 'svelte';
-  import { isSafeRepoPath } from '../../forge/paths.ts';
+  import { isSafeRepoPath } from '@agent-bundler/core';
   import type { ComposerCopy } from '../../data/forge.ts';
 
   interface Props {

@@ -1,7 +1,7 @@
 <script lang="ts">
   // One dependencies.apm entry: shorthand string, git object or local path.
   // Other shapes (registry id/version…) are shown read-only.
-  import type { Edit, PackageEntry } from '../../forge/types.ts';
+  import type { Edit, PackageEntry } from '@agent-bundler/core';
   import type { ComposerCopy } from '../../data/forge.ts';
 
   interface Props {
