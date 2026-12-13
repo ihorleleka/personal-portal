@@ -8,9 +8,11 @@ import { inlineScript } from '../../csp';
 import { LEGACY_REDIRECT } from '../../scripts/forge/redirect';
 import { cliCommand } from '../../scripts/forge/actions';
 import { loadSamples } from '../../scripts/forge/samples';
+import { GLOBAL_TOGGLE } from '../../scripts/forge/global-toggle';
 
 // The hub ships no island: its only script forwards old share links (/forge/#b=…).
 const redirect = await inlineScript(Astro, LEGACY_REDIRECT);
+const globalToggle = await inlineScript(Astro, GLOBAL_TOGGLE);
 const loaded = await loadSamples();
 const s = forgeHub.samples;
 const fill = (text: string, name: string) => text.replace('{name}', name);
@@ -46,6 +48,7 @@ const fill = (text: string, name: string) => text.replace('{name}', name);
               <section id="quick-samples" class="samples" aria-labelledby="quick-samples-title">
                 <h4 class="samples-title" id="quick-samples-title">{s.title}</h4>
                 <p class="samples-intro">{s.intro}</p>
+                <label class="global-cli" for="global-cli"><input id="global-cli" type="checkbox" />{s.globalInstall}</label>
                 <ul class="sample-list" role="list">
                   {loaded.map(({ sample, fragment, summary }) => {
                     const command = cliCommand(fragment);
@@ -66,7 +69,7 @@ const fill = (text: string, name: string) => text.replace('{name}', name);
                           <p class="sample-open">
                             <a class="btn" href={`/forge/agent-bundler/#${fragment}`}>{s.open}<span class="visually-hidden">: {sample.title}</span></a>
                           </p>
-                          <div class="cmd sample-cmd"><pre tabindex="0" role="group" aria-label={s.commandLabel.replace('{title}', sample.title)}><code>{command}</code></pre></div>
+                          <div class="cmd sample-cmd"><pre tabindex="0" role="group" aria-label={s.commandLabel.replace('{title}', sample.title)}><code data-npx={command} data-global={cliCommand(fragment, undefined, { global: true })}>{command}</code></pre></div>
                           <p class="field-hint">{s.commandNote}</p>
                         </article>
                       </li>
@@ -80,4 +83,5 @@ const fill = (text: string, name: string) => text.replace('{name}', name);
       </ul>
     </section>
   </div>
+  <script is:inline set:html={globalToggle} />
 </Base>

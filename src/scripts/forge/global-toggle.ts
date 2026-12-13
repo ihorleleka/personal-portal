@@ -1,0 +1,4 @@
+// The hub's commands are static text; this inline script (hashed into the page CSP by inlineScript) swaps
+// `npx @ihorleleka/agent-bundler@latest` for a globally installed `agent-bundler` when the visitor says so.
+// The choice is shared with the composer through localStorage ('forge:global'); storage may be unavailable.
+export const GLOBAL_TOGGLE = "(function(){var k='forge:global',b=document.getElementById('global-cli');if(!b)return;function get(){try{return localStorage.getItem(k)==='1'}catch(e){return false}}function show(on){document.querySelectorAll('code[data-npx]').forEach(function(c){c.textContent=on?c.getAttribute('data-global'):c.getAttribute('data-npx')})}b.checked=get();show(b.checked);b.addEventListener('change',function(){try{if(b.checked)localStorage.setItem(k,'1');else localStorage.removeItem(k)}catch(e){}show(b.checked)})})()";

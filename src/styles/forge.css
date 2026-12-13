@@ -1335,3 +1335,23 @@ html.motion-off .forge *::after {
 .actions .trust-all .field-hint {
   margin-top: 0.15rem;
 }
+
+/* quiet helper under the command options: same look as the trust-all checkbox, just smaller */
+.global-cli {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 24px;
+  margin-top: 0.4rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.global-cli input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--green);
+}
+.samples .global-cli {
+  margin: 0 0 0.75rem;
+}

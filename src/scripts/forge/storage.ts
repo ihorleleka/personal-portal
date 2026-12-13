@@ -8,6 +8,8 @@ const BUNDLE = 'forge:bundle:';
 const LEGACY_DRAFT = 'forge:draft';
 const LEGACY_DRAFT_TEXT = 'forge:draft-text';
 const OS = 'forge:os';
+/** "1" when the CLI is installed globally, so commands use `agent-bundler` instead of `npx`. */
+export const GLOBAL_KEY = 'forge:global';
 const OSES: readonly string[] = ['mac', 'linux', 'windows'];
 
 /** `links` are the keys (see `linkKey`) of share links this bundle was saved from or shared as: a stale one still leads back to it. */
@@ -124,4 +126,19 @@ export function loadOs(): Os | null {
 
 export function saveOs(os: Os): void {
   write(OS, os);
+}
+
+export function loadGlobal(): boolean {
+  return read(GLOBAL_KEY) === '1';
+}
+
+export function saveGlobal(on: boolean): void {
+  if (on) write(GLOBAL_KEY, '1');
+  else {
+    try {
+      globalThis.localStorage?.removeItem(GLOBAL_KEY);
+    } catch {
+      // storage unavailable: the choice just is not kept
+    }
+  }
 }

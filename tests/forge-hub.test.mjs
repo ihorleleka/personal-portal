@@ -134,7 +134,7 @@ test('sample card sits under the Agent Bundler card, with an open link and the i
     const open = [...card.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].find(([, , body]) => text(body).startsWith('Open in Agent Bundler'));
     assert.ok(open, 'open link missing');
     assert.equal(unescape(/href="([^"]*)"/.exec(open[1])[1]), `/forge/agent-bundler/#${s.fragment}`);
-    const code = unescape(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/.exec(card)?.[1] ?? '');
+    const code = unescape(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/.exec(card)?.[1] ?? '');
     assert.ok(code.startsWith('npx @ihorleleka/agent-bundler@latest apply "https://ihorleleka.dev/forge/agent-bundler/#b=1.'), code);
     assert.ok(code.endsWith(`#${s.fragment}"`), code);
     for (const p of s.summary.packages) assert.ok(text(card).includes(p), `${p} not listed`);

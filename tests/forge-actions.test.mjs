@@ -125,3 +125,8 @@ test('cliCommand appends --trust-all after the quoted link only when asked', () 
   assert.equal(cliCommand('b=1.x', undefined, { trustAll: false }), cliCommand('b=1.x'));
   assert.equal(cliCommand('b=1.x', undefined, {}), cliCommand('b=1.x'));
 });
+
+test('cliCommand can run a globally installed agent-bundler instead of npx', () => {
+  assert.equal(cliCommand('b=1.abc', undefined, { global: true }), 'agent-bundler apply "https://ihorleleka.dev/forge/agent-bundler/#b=1.abc"');
+  assert.equal(cliCommand('b=1.abc', undefined, { global: true, trustAll: true }), 'agent-bundler apply "https://ihorleleka.dev/forge/agent-bundler/#b=1.abc" --trust-all');
+});

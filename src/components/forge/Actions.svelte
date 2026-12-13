@@ -8,6 +8,7 @@
   import { makeQr } from '../../forge/qr.ts';
   import type { Qr } from '../../forge/qr.ts';
   import { cliCommand, commandLongChars, copyText } from '../../scripts/forge/actions.ts';
+  import { loadGlobal, saveGlobal } from '../../scripts/forge/storage.ts';
   import type { DownloadKind } from '../../scripts/forge/actions.ts';
 
   interface Props {
@@ -93,7 +94,9 @@
   let cmdHash = $state('');
   /** Adds --trust-all. Not saved and not part of the link; toggling rewrites a shown command in place. */
   let trustAll = $state(false);
-  const command = $derived(cmdHash ? cliCommand(cmdHash, undefined, { trustAll }) : '');
+  /** The CLI is installed globally: `agent-bundler` instead of `npx`. Remembered in this browser, not part of the link. */
+  let globalCli = $state(loadGlobal());
+  const command = $derived(cmdHash ? cliCommand(cmdHash, undefined, { trustAll, global: globalCli }) : '');
   let cliStatus = $state('');
   let cliFailed = $state(false);
   let cliTimer: ReturnType<typeof setTimeout> | undefined;
@@ -177,6 +180,10 @@
       {cliCopy.trustAll}
     </label>
     <p class="field-hint" id="{id}-trust-all-hint">{cliCopy.trustAllHint}</p>
+    <label class="global-cli" for="{id}-global">
+      <input id="{id}-global" type="checkbox" data-global-cli bind:checked={globalCli} onchange={() => { saveGlobal(globalCli); trustChanged(); }} />
+      {cliCopy.globalInstall}
+    </label>
   </div>
 
   <div class="cli">

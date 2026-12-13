@@ -70,6 +70,7 @@ export const forgeHub = {
     none: 'none',
     open: 'Open in Agent Bundler',
     commandLabel: 'Install command for {title}',
+    globalInstall: 'Already installed globally',
     commandNote: 'The CLI shows a review and asks before it writes anything or trusts a lifecycle step.',
   },
 };
@@ -331,6 +332,7 @@ export const forge = {
     title: 'Install with one command',
     button: 'Copy install command',
     trustAll: 'Trust everything (adds --trust-all)',
+    globalInstall: 'Already installed globally (use agent-bundler, not npx)',
     trustAllHint: 'Trusts the bundle’s lifecycle steps, transitive MCP servers and executables without asking. Only for setups you trust.',
     copied: 'Command copied',
     copyFallback: 'Press Ctrl+C / Cmd+C to copy',
