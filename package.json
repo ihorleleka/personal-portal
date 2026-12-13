@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "node scripts/ensure-submodule.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "test": "astro build && node --import ./tests/register-alias.mjs --test tests/",
