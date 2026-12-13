@@ -24,12 +24,13 @@ a playful developer home, not a job-hunting page.
 
 - Astro with static output, TypeScript, plain Astro components and CSS. No UI
   framework on the home page; Svelte 5 is used only for the Forge composer on
-  `/forge/`. No server code, no third-party requests; fonts are self-hosted via
+  `/forge/agent-bundler/`. No server code, no third-party requests; fonts are self-hosted via
   `@fontsource`.
 - All copy lives in `src/data/` (`site.ts`, and `forge.ts` for the Forge); edit
   copy there, not in components.
-- `/forge/` (`src/pages/forge.astro`, `src/components/forge/`, `agent-bundler/` submodule) is
-  an in-browser APM `apm.yml` composer that hands off to the Agent Bundler CLI;
+- `/forge/` (`src/pages/forge/`, `src/components/forge/`, `agent-bundler/` submodule) is
+  a hub of open-source tools; `/forge/agent-bundler/` is an in-browser APM `apm.yml`
+  composer that hands off to the Agent Bundler CLI;
   see [Forge](components/forge.md).
 - `src/world/` draws the scenery and sprites at build time as inline SVG.
 - `src/components/world/` renders the five locations; `src/scripts/world.ts`

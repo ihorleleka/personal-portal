@@ -5,17 +5,18 @@ import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { forge } from '../src/data/forge.ts';
 
+const PAGE = 'dist/forge/agent-bundler/index.html';
 const forgeHtml = () => {
-  assert.ok(existsSync('dist/forge/index.html'), 'dist/forge/index.html missing');
-  return readFileSync('dist/forge/index.html', 'utf8');
+  assert.ok(existsSync(PAGE), `${PAGE} missing`);
+  return readFileSync(PAGE, 'utf8');
 };
 
-test('forge page exists with one h1 "Forge" and an Agent Bundler title', () => {
+test('Agent Bundler page exists with one h1 "Agent Bundler" and an Agent Bundler title', () => {
   const doc = forgeHtml();
   const h1s = doc.match(/<h1[\s>]/g) ?? [];
   assert.equal(h1s.length, 1);
   const text = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(doc)[1].replace(/<[^>]+>/g, '').trim();
-  assert.equal(text, 'Forge');
+  assert.equal(text, 'Agent Bundler');
   const title = /<title>([\s\S]*?)<\/title>/.exec(doc)[1];
   assert.ok(title.includes('Forge') && title.includes('Agent Bundler'), title);
   for (const id of ['composer', 'get-started', 'how-it-works']) {
@@ -23,7 +24,7 @@ test('forge page exists with one h1 "Forge" and an Agent Bundler title', () => {
   }
 });
 
-test('forge header links the Agent Bundler CLI on GitHub and npm, opening in a new tab', () => {
+test('Agent Bundler header links back to the Forge and to the CLI on GitHub and npm, opening in a new tab', () => {
   const header = /<header class="forge-header"[\s\S]*?<\/header>/.exec(forgeHtml())?.[0] ?? '';
   const links = [...header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs, body]) => ({
     href: /href="([^"]*)"/.exec(attrs)?.[1],
@@ -43,20 +44,28 @@ test('forge header links the Agent Bundler CLI on GitHub and npm, opening in a n
     // the accessible name starts with the visible text and says it opens a new tab
     assert.ok(a.name.startsWith(text) && /opens in new tab/.test(a.name), a.name);
   }
-  assert.ok(header.includes(forge.product.text), 'product strip text missing');
+  const back = links.find((l) => l.href === '/forge/');
+  assert.ok(back, 'no link back to /forge/');
+  assert.doesNotMatch(back.attrs, /target=/);
+  assert.ok(!header.includes('Built with Agent Bundler'), 'old product strip line still there');
 });
 
-test('forge is in nav, sitemap and llms.txt', () => {
+test('forge hub and Agent Bundler page are in nav, sitemap and llms.txt', () => {
   assert.ok(readFileSync('dist/index.html', 'utf8').includes('href="/forge/"'));
-  assert.ok(readFileSync('dist/sitemap.xml', 'utf8').includes('<loc>https://ihorleleka.dev/forge/</loc>'));
+  const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+  assert.ok(sitemap.includes('<loc>https://ihorleleka.dev/forge/</loc>'));
+  assert.ok(sitemap.includes('<loc>https://ihorleleka.dev/forge/agent-bundler/</loc>'));
   const llms = readFileSync('dist/llms.txt', 'utf8');
-  assert.ok(llms.includes('https://ihorleleka.dev/forge/'));
+  assert.ok(llms.includes('(https://ihorleleka.dev/forge/)'));
+  assert.ok(llms.includes('(https://ihorleleka.dev/forge/agent-bundler/)'));
   assert.ok(llms.includes('Agent Bundler'), 'llms.txt should name Agent Bundler');
 });
 
-test('sitemap URL equals the forge canonical', () => {
+test('sitemap URL equals the Agent Bundler canonical, and the hub canonical', () => {
+  const hub = /<link rel="canonical" href="([^"]+)"/.exec(readFileSync('dist/forge/index.html', 'utf8'))[1];
+  assert.equal(hub, 'https://ihorleleka.dev/forge/');
   const canonical = /<link rel="canonical" href="([^"]+)"/.exec(forgeHtml())[1];
-  assert.equal(canonical, 'https://ihorleleka.dev/forge/');
+  assert.equal(canonical, 'https://ihorleleka.dev/forge/agent-bundler/');
   assert.ok(readFileSync('dist/sitemap.xml', 'utf8').includes(`<loc>${canonical}</loc>`));
 });
 
@@ -107,6 +116,26 @@ test('forge page has the CLI install section with its heading', () => {
   assert.ok(doc.includes(forge.cli.title), 'cli heading missing');
   assert.ok(doc.includes(forge.cli.note), 'cli note missing');
   assert.ok(doc.includes(forge.cli.button), 'cli copy button missing');
+});
+
+test('the install command has a trust-all checkbox, unchecked, with an accessible label and hint', () => {
+  const doc = forgeHtml();
+  const input = /<input\b[^>]*type="checkbox"[^>]*data-trust-all[^>]*>/.exec(doc)?.[0];
+  assert.ok(input, 'trust checkbox missing');
+  assert.doesNotMatch(input, /\schecked/);
+  const id = /\sid="([^"]+)"/.exec(input)?.[1];
+  assert.ok(id, 'checkbox needs an id');
+  const label = new RegExp(`<label[^>]*for="${id}"[^>]*>([\\s\\S]*?)</label>`).exec(doc)?.[1];
+  assert.ok(label, 'checkbox has no label');
+  assert.equal(label.replace(/<[^>]+>/g, '').trim(), forge.cli.trustAll);
+  assert.equal(forge.cli.trustAll, 'Trust everything (adds --trust-all)');
+  const hintId = /aria-describedby="([^"]+)"/.exec(input)?.[1];
+  assert.ok(hintId && textOfId(doc, hintId) === forge.cli.trustAllHint, 'hint not linked');
+  assert.match(forge.cli.trustAllHint, /lifecycle/);
+  // the checkbox sits with the install command, before the share-link fallback and downloads
+  // (positions of rendered markup: the island props earlier in the page hold the same copy)
+  const at = doc.indexOf(input);
+  assert.ok(doc.indexOf(`>${forge.cli.button}</button>`) < at && at < doc.indexOf(`>${forge.actions.downloadBundle}</button>`));
 });
 
 test('forge JS budget', () => {
@@ -176,4 +205,16 @@ test('forge guide without JS: commands sit under the right OS, copy buttons hidd
   for (const b of buttons) assert.match(b, /\shidden[\s>=]/);
   assert.equal(new Set(buttons.map((b) => /aria-label="([^"]*)"/.exec(b)?.[1])).size, buttons.length, 'copy buttons need distinct names');
   assert.match(doc, /<ol class="steps" role="list">/);
+});
+
+test('the composer form has a Lifecycle steps group with an Add step button, after MCP servers', () => {
+  const doc = forgeHtml();
+  assert.equal(forge.composer.lifecycle, 'Lifecycle steps');
+  assert.equal(forge.composer.addStep, 'Add step');
+  const legend = doc.indexOf(`<legend>${forge.composer.lifecycle}</legend>`);
+  assert.ok(legend > 0, 'lifecycle legend missing');
+  assert.ok(doc.indexOf(`<legend>${forge.composer.mcp}</legend>`) < legend, 'lifecycle group comes after MCP servers');
+  const add = /<button\b[^>]*>(?:(?!<\/button>)[\s\S])*?Add step<\/button>/.exec(doc.slice(legend))?.[0];
+  assert.ok(add, 'Add step button missing');
+  assert.match(add, /type="button"/);
 });

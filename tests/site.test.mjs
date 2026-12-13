@@ -49,6 +49,7 @@ function pages() {
     ['index.html', html],
     ['404.html', readFileSync('dist/404.html', 'utf8')],
     ['forge/index.html', readFileSync('dist/forge/index.html', 'utf8')],
+    ['forge/agent-bundler/index.html', readFileSync('dist/forge/agent-bundler/index.html', 'utf8')],
   ];
 }
 
@@ -156,10 +157,13 @@ test('crawler files: robots, sitemap, llms.txt, manifest, icons', () => {
   assert.match(robots, /^Sitemap: https:\/\/ihorleleka\.dev\/sitemap\.xml$/m);
   const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
   assert.match(sitemap, /<loc>https:\/\/ihorleleka\.dev\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/ihorleleka\.dev\/forge\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/ihorleleka\.dev\/forge\/agent-bundler\/<\/loc>/);
   assert.doesNotMatch(sitemap, /404/);
   const llms = readFileSync('dist/llms.txt', 'utf8');
   assert.match(llms, /^# Ihor Leleka\n\n> /);
   for (const repo of repos) assert.ok(llms.includes(repo), `llms.txt missing ${repo}`);
+  for (const url of ['https://ihorleleka.dev/forge/)', 'https://ihorleleka.dev/forge/agent-bundler/)']) assert.ok(llms.includes(url), `llms.txt missing ${url}`);
   const manifest = JSON.parse(readFileSync('dist/site.webmanifest', 'utf8'));
   for (const icon of manifest.icons) assert.ok(existsSync(join('dist', icon.src)), `missing ${icon.src}`);
   assert.ok(existsSync('dist/apple-touch-icon.png'));
@@ -562,6 +566,9 @@ test('content security policy: hashed inline scripts, no unsafe-inline scripts',
   // Lighthouse fetches /robots.txt from the page; 'none' fails its SEO audit.
   assert.deepEqual(policy['connect-src'], ["'self'"]);
   assert.ok(!policy['script-src'].includes("'unsafe-inline'"), 'script-src allows unsafe-inline');
+  // a script before the CSP <meta> is not governed by it (JSON-LD is data, not run)
+  const firstScript = doc.search(/<script(?![^>]*type="application\/ld\+json")[\s>]/i);
+  assert.ok(firstScript === -1 || doc.indexOf('<meta http-equiv="content-security-policy"') < firstScript, `a script precedes the CSP meta (at ${firstScript})`);
   assert.ok(!policy['script-src'].includes("'unsafe-eval'"), 'script-src allows unsafe-eval');
   // every inline script must be covered by a hash (JSON-LD is data, not run)
   const inline = [...doc.matchAll(/<script(?![^>]*\b(?:src=|type="application\/ld\+json"))[^>]*>([\s\S]*?)<\/script>/gi)].map((s) => s[1]);

@@ -48,3 +48,12 @@ test('an approved executable yields a pre-approved flag in portal wording', () =
   assert.ok(flag, 'no pre-approved flag');
   assert.ok(flag.label.endsWith(forge.review.preApproved), flag.label);
 });
+
+test('a lifecycle step reads the same in portal wording as in the CLI', () => {
+  const r = parseManifest('name: a\nversion: 1.0.0\nlifecycle:\n  post-install:\n    - command: npx -y tool pull .\n');
+  assert.deepEqual(r.issues, []);
+  const b = { name: 'b', repos: [{ name: 'r0', path: 'r0', doc: r.doc }] };
+  const portal = reviewBundle(b, forge.review).flags.find((f) => f.kind === 'lifecycle');
+  assert.equal(portal.label, 'r0: post-install runs npx -y tool pull . (runs once trusted)');
+  assert.equal(portal.label, reviewBundle(b).flags.find((f) => f.kind === 'lifecycle').label);
+});

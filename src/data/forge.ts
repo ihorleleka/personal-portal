@@ -1,4 +1,5 @@
-// Copy for the /forge page (the Forge, built with Agent Bundler). All page text lives here.
+// Copy for the Forge: the hub of open-source tools (/forge/) and the Agent
+// Bundler page (/forge/agent-bundler/). All page text lives here.
 export interface GuideBlock {
   lead?: string;
   mac?: string[];
@@ -8,12 +9,77 @@ export interface GuideBlock {
 }
 export interface GuideStep { id: string; title: string; text: string; blocks: GuideBlock[] }
 
-export const forge = {
+/** A tool on the Forge hub. `open` is its page on this site, if it has one. */
+export interface Product { id: string; name: string; tagline: string; description: string; links: { open?: string; github: string; npm?: string } }
+
+export const products: Product[] = [
+  {
+    id: 'agent-bundler',
+    name: 'Agent Bundler',
+    tagline: 'Compose agent setups, install them with one command.',
+    description:
+      'Pick the skills, agents, rules, MCP servers and lifecycle steps each of your repositories needs, in the browser. Share the setup as a link or a file, and install it with one command: the CLI shows a review first and does the APM work on your machine.',
+    links: {
+      open: '/forge/agent-bundler/',
+      github: 'https://github.com/ihorleleka/agent-bundler',
+      npm: 'https://www.npmjs.com/package/@ihorleleka/agent-bundler',
+    },
+  },
+  {
+    id: 'local-rag-wiki',
+    name: 'Local RAG Wiki',
+    tagline: 'A project wiki your coding agents can search.',
+    description:
+      'A searchable, repository-scoped project wiki for coding agents: a local Docker service with MCP tools and semantic plus lexical search. Works with Claude Code, Codex, OpenCode and VS Code.',
+    links: {
+      github: 'https://github.com/ihorleleka/Local-Rag-Wiki',
+      npm: 'https://www.npmjs.com/package/@ihorleleka/wiki-kit',
+    },
+  },
+];
+
+/** A ready-made bundle on the hub: `src/data/forge-samples/<id>.agentbundle.yaml`. */
+export interface Sample { id: string; title: string; description: string }
+
+export const samples: Sample[] = [
+  {
+    id: 'wiki-superpowers',
+    title: 'Wiki + Superpowers',
+    description: 'The project wiki and its search server, plus the Superpowers skills, for Claude Code in one repository.',
+  },
+];
+
+/** The hub page (/forge/). */
+export const forgeHub = {
   title: 'Forge',
-  lead: 'Compose an agent setup here: the skills, agents, rules and MCP servers each of your repositories needs. Then install it in your repositories with one command. Everything is composed in your browser; nothing is uploaded.',
-  /** Product strip under the h1: the CLI this page is built around. */
+  lead: 'Open-source tools I build and maintain for working with coding agents. Each one is free to use, and the code is on GitHub.',
+  teleportBack: 'Teleport back',
+  productsTitle: 'Tools',
+  open: 'Open {name}',
+  /** Accessible names of the external links; `{name}` is the product. */
+  github: { label: 'GitHub', aria: 'GitHub, {name} repository (opens in new tab)' },
+  npm: { label: 'npm', aria: 'npm, {name} package (opens in new tab)' },
+  /** Old share links (/forge/#b=…) are forwarded by a script; without it, say where they live now. */
+  noJs: 'Opened a shared Agent Bundler link? Share links now live on the Agent Bundler page: replace /forge/ with /forge/agent-bundler/ in the address.',
+  samples: {
+    title: 'Quick samples',
+    intro: 'Ready-made setups to start from. Open one in Agent Bundler to change it, or run its command in the folder of your repository.',
+    packages: 'Packages:',
+    mcp: 'MCP servers:',
+    lifecycle: 'Lifecycle steps:',
+    none: 'none',
+    open: 'Open in Agent Bundler',
+    commandLabel: 'Install command for {title}',
+    commandNote: 'The CLI shows a review and asks before it writes anything or trusts a lifecycle step.',
+  },
+};
+
+export const forge = {
+  title: 'Agent Bundler',
+  lead: 'Compose an agent setup here: the skills, agents, rules, MCP servers and lifecycle steps each of your repositories needs. Then install it in your repositories with one command. Everything is composed in your browser; nothing is uploaded.',
+  /** Product strip under the h1: back to the hub, and the CLI's code and package. */
   product: {
-    text: 'Built with Agent Bundler, an open-source CLI.',
+    partOf: { label: 'Part of the Forge', href: '/forge/' },
     github: { label: 'GitHub', aria: 'GitHub, Agent Bundler repository (opens in new tab)', href: 'https://github.com/ihorleleka/agent-bundler' },
     npm: { label: 'npm', aria: 'npm, @ihorleleka/agent-bundler package (opens in new tab)', href: 'https://www.npmjs.com/package/@ihorleleka/agent-bundler' },
   },
@@ -43,6 +109,7 @@ export const forge = {
     pausedHelp: 'Fix the marked lines in the YAML and the form comes back.',
     editFailed: 'Last form change not applied',
     editFailedHelp: 'The YAML has a shape this form control cannot change; edit it in YAML instead:',
+    brokenAlias: 'This change would break a YAML anchor used elsewhere. Edit it in YAML.',
     editorLabel: 'apm.yml of the selected repository',
     editorTitle: 'apm.yml',
     editorLoading: 'Loading the YAML editor…',
@@ -97,6 +164,39 @@ export const forge = {
     headers: 'Headers (one Name=value per line)',
     secretHint: 'Prefer ${VAR} references over literal secrets.',
     yamlOnly: 'This entry has a shape the form does not edit. Edit it in YAML.',
+    lifecycle: 'Lifecycle steps',
+    lifecycleHint: 'Run during apm install/update/uninstall. Receivers must trust them before they run.',
+    noLifecycle: 'No lifecycle steps yet.',
+    addStep: 'Add step',
+    removeStep: 'Remove lifecycle step {n}',
+    stepEvent: 'When',
+    /** Event labels, shown with the raw name: "After install (post-install)". */
+    events: {
+      'pre-install': 'Before install',
+      'post-install': 'After install',
+      'pre-update': 'Before update',
+      'post-update': 'After update',
+      'pre-uninstall': 'Before uninstall',
+      'post-uninstall': 'After uninstall',
+      'pre-compile': 'Before compile',
+    } as Record<string, string>,
+    unknownEvent: 'Unknown event',
+    stepType: 'Type',
+    typeCommand: 'Command',
+    typeHttp: 'Web call',
+    stepDescription: 'Description',
+    stepCommand: 'Command (all systems)',
+    stepCommandPlaceholder: 'npx -y my-tool setup',
+    stepBash: 'Unix command (bash, optional)',
+    stepBashHint: 'Runs instead of the command on macOS and Linux.',
+    stepCwd: 'Folder (optional)',
+    stepCwdPlaceholder: '.',
+    stepUrl: 'HTTPS URL',
+    stepUrlPlaceholder: 'https://',
+    stepTimeout: 'Timeout (seconds)',
+    stepTypeDropConfirm: 'Switching the type keeps only the description and timeout. This step\'s command or URL and its other settings (env, headers, allowedEnvVars) are removed. Switch the type?',
+    stepAdvanced: 'Also has settings edited in YAML (env, headers or allowedEnvVars). The form keeps them.',
+    stepYamlOnly: 'This step has a shape the form does not edit. Edit it in YAML.',
     moreKeys: '{n} more keys, edit in YAML:',
     moreKey: '1 more key, edit in YAML:',
   },
@@ -110,7 +210,7 @@ export const forge = {
     targets: 'Targets:',
     noTargets: 'none',
     flagsTitle: 'Check these before you install',
-    noFlags: 'Nothing flagged in dependencies or devDependencies: no commands, plain http://, literal secrets, local folders, unpinned packages or executables approved in advance.',
+    noFlags: 'Nothing flagged: no commands, lifecycle steps, plain http://, literal secrets, local folders, unpinned packages or executables approved in advance.',
     noErrors: 'No errors.',
     errors: ['{n} error', '{n} errors'],
     errorsHelp: 'The install command refuses the setup, and the apm.yml and .zip downloads are off, until they are fixed.',
@@ -131,6 +231,7 @@ export const forge = {
     credentials: 'has a user name or password written into its URL',
     localPath: 'is a folder, not part of this bundle',
     preApproved: 'arrives with executables already approved; approvals should be your own decision',
+    lifecycle: 'runs once trusted',
   },
   /** Plain-spoken risk flags: what each one means for the person installing. */
   flags: {
@@ -161,6 +262,10 @@ export const forge = {
     unpinned: {
       title: 'Not pinned',
       text: 'No version pin: you get whatever the source holds on the day you install.',
+    },
+    lifecycle: {
+      title: 'Lifecycle step',
+      text: 'Runs a command or web call during install, update or uninstall once trusted. Read it before you trust it.',
     },
   },
   /** Share link, downloads and opening links (the install command copy is in `cli`). */
@@ -203,6 +308,8 @@ export const forge = {
   cli: {
     title: 'Install with one command',
     button: 'Copy install command',
+    trustAll: 'Trust everything (adds --trust-all)',
+    trustAllHint: 'Trusts the bundle’s lifecycle steps, transitive MCP servers and executables without asking. Only for setups you trust.',
     copied: 'Command copied',
     copyFallback: 'Press Ctrl+C / Cmd+C to copy',
     label: 'Install command for this setup',
@@ -295,6 +402,10 @@ export const forge = {
         text: 'A link or bundle is untrusted text: the CLI prints its review and never executes it, and the review panel here flags commands and secrets so you can read them first. Unless you pass --trust-all, every apm.yml that apply writes has APM’s approval gate on, so executables wait for your approval, and approvals that arrive in a link or bundle are left out (--keep-approvals keeps them).',
       },
       {
+        title: 'Lifecycle steps',
+        text: 'An apm.yml can run commands or web calls during apm install, update or uninstall. They run only once trusted on that machine: apply lists every step and asks per repository, --yes never answers that question, and in CI only --trust-all trusts them. Changing the steps revokes the trust.',
+      },
+      {
         title: 'CI',
         text: 'Without a terminal, apply refuses unless you pass --yes, and --yes only skips the question. Trust stays explicit: neither --yes nor a CI variable implies --trust-all or --allow-insecure.',
       },
@@ -310,8 +421,16 @@ export type FlagsCopy = typeof forge.flags;
 export type ActionsCopy = typeof forge.actions;
 export type CliCopy = typeof forge.cli;
 
+/** The hub (/forge/). */
 export const forgeMeta = {
-  title: 'Forge — Agent Bundler, an open-source agent setup composer',
+  title: 'Forge — open-source tools for coding agents',
+  description:
+    'Open-source tools by Ihor Leleka for working with coding agents: Agent Bundler, an agent setup composer and CLI, and Local RAG Wiki, a searchable project wiki.',
+};
+
+/** The Agent Bundler page (/forge/agent-bundler/). */
+export const agentBundlerMeta = {
+  title: 'Agent Bundler — an open-source agent setup composer · Forge',
   description:
     'Compose APM agent setups for your repositories in the browser, then install them with one command using Agent Bundler, an open-source CLI.',
 };

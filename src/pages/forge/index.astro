@@ -1,0 +1,83 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/forge.css';
+import { forgeHub, products } from '../../data/forge';
+import { forgeMeta } from '../../seo/meta';
+import { forgeHeaderSvg } from '../../world/forge-art';
+import { inlineScript } from '../../csp';
+import { LEGACY_REDIRECT } from '../../scripts/forge/redirect';
+import { cliCommand } from '../../scripts/forge/actions';
+import { loadSamples } from '../../scripts/forge/samples';
+
+// The hub ships no island: its only script forwards old share links (/forge/#b=…).
+const redirect = await inlineScript(Astro, LEGACY_REDIRECT);
+const loaded = await loadSamples();
+const s = forgeHub.samples;
+const fill = (text: string, name: string) => text.replace('{name}', name);
+---
+<Base title={forgeMeta.title} description={forgeMeta.description} wide>
+  {/* first in the body content, after the CSP <meta>, so the policy governs it */}
+  <script is:inline set:html={redirect} />
+  <div class="forge forge-hub">
+    <header class="forge-header">
+      <a class="btn forge-back" href="/#hero">{forgeHub.teleportBack}</a>
+      <h1 class="forge-title">{forgeHub.title}</h1>
+      <Fragment set:html={forgeHeaderSvg()} />
+      <p class="forge-lead">{forgeHub.lead}</p>
+      <noscript><p class="forge-note">{forgeHub.noJs}</p></noscript>
+    </header>
+
+    <section id="products" class="forge-section" aria-labelledby="products-title">
+      <h2 id="products-title">{forgeHub.productsTitle}</h2>
+      <ul class="products" role="list">
+        {products.map((p) => (
+          <li>
+            <article class="product" id={`product-${p.id}`} aria-labelledby={`product-${p.id}-title`}>
+              <h3 class="product-name" id={`product-${p.id}-title`}>{p.name}</h3>
+              <p class="product-tagline">{p.tagline}</p>
+              <p class="product-text">{p.description}</p>
+              <p class="product-links">
+                {p.links.open && <a class="btn" href={p.links.open}>{fill(forgeHub.open, p.name)}</a>}
+                <a class="btn" href={p.links.github} target="_blank" rel="noopener noreferrer" aria-label={fill(forgeHub.github.aria, p.name)}>{forgeHub.github.label}</a>
+                {p.links.npm && <a class="btn btn--purple" href={p.links.npm} target="_blank" rel="noopener noreferrer" aria-label={fill(forgeHub.npm.aria, p.name)}>{forgeHub.npm.label}</a>}
+              </p>
+            </article>
+            {p.id === 'agent-bundler' && loaded.length > 0 && (
+              <section id="quick-samples" class="samples" aria-labelledby="quick-samples-title">
+                <h4 class="samples-title" id="quick-samples-title">{s.title}</h4>
+                <p class="samples-intro">{s.intro}</p>
+                <ul class="sample-list" role="list">
+                  {loaded.map(({ sample, fragment, summary }) => {
+                    const command = cliCommand(fragment);
+                    const rows: [string, string[]][] = [[s.packages, summary.packages], [s.mcp, summary.mcp], [s.lifecycle, summary.lifecycle]];
+                    return (
+                      <li>
+                        <article class="sample" id={`sample-${sample.id}`} aria-labelledby={`sample-${sample.id}-title`}>
+                          <h5 class="sample-title" id={`sample-${sample.id}-title`}>{sample.title}</h5>
+                          <p class="sample-text">{sample.description}</p>
+                          <dl class="sample-items">
+                            {rows.map(([label, items]) => (
+                              <div>
+                                <dt>{label}</dt>
+                                <dd>{items.length ? items.map((item, i) => <>{i > 0 && ', '}<code>{item}</code></>) : s.none}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          <p class="sample-open">
+                            <a class="btn" href={`/forge/agent-bundler/#${fragment}`}>{s.open}<span class="visually-hidden">: {sample.title}</span></a>
+                          </p>
+                          <div class="cmd sample-cmd"><pre tabindex="0" role="group" aria-label={s.commandLabel.replace('{title}', sample.title)}><code>{command}</code></pre></div>
+                          <p class="field-hint">{s.commandNote}</p>
+                        </article>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>

@@ -1,16 +1,22 @@
 <script lang="ts">
   // The form projection of one apm.yml. Every input calls `onedit` with a
   // path-level edit; values come back through `mv` (no binding into the doc).
+  import { tick } from 'svelte';
   import type { Document } from 'yaml';
   import { TARGETS } from '@agent-bundler/core';
   import type { Edit, Issue, ManifestView } from '@agent-bundler/core';
-  import { targetEdits } from '../../scripts/forge/store.ts';
+  import { lifecycleAdd, targetEdits } from '../../scripts/forge/store.ts';
   import type { ComposerCopy } from '../../data/forge.ts';
   import PackageRow from './PackageRow.svelte';
   import McpRow from './McpRow.svelte';
+  import LifecycleRow from './LifecycleRow.svelte';
 
-  interface Props { copy: ComposerCopy; mv: ManifestView; doc: Document; issues: Issue[]; onedit: (e: Edit) => void }
-  let { copy, mv, doc, issues, onedit }: Props = $props();
+  interface Props {
+    copy: ComposerCopy; mv: ManifestView; doc: Document; issues: Issue[]; onedit: (e: Edit) => void;
+    /** Several edits applied as one change (all or none). */
+    onedits: (es: Edit[]) => void;
+  }
+  let { copy, mv, doc, issues, onedit, onedits }: Props = $props();
 
   const uid = $props.id();
   const COMMON = TARGETS.slice(0, 5);
@@ -21,6 +27,11 @@
     !!path && prefix.every((p, i) => path[i] === p);
   /** Messages for issues at or under `prefix`. */
   const at = (prefix: (string | number)[]) => issues.filter((i) => samePrefix(i.path, prefix)).map((i) => i.message);
+
+  /** Issues at or under `prefix`, with their paths (lifecycle rows place them per field). */
+  const issuesAt = (prefix: (string | number)[]) => issues.filter((i) => samePrefix(i.path, prefix));
+  /** Lifecycle problems above any one step: the block or an event list. */
+  const lifecycleErr = $derived(issues.filter((i) => samePrefix(i.path, ['lifecycle']) && i.path!.length <= 2).map((i) => i.message));
 
   const nameErr = $derived(at(['name']));
   const versionErr = $derived(at(['version']));
@@ -39,10 +50,19 @@
 
   const addPackage = () => onedit({ op: 'append', path: ['dependencies', 'apm'], value: '' });
   const addMcp = () => onedit({ op: 'append', path: ['dependencies', 'mcp'], value: '' });
+  let form: HTMLFormElement;
+  const addStep = () => onedits(lifecycleAdd(doc));
+  /** A step moved to the end of `to`'s list: keep focus on its event picker. */
+  async function stepMoved(to: string) {
+    await tick();
+    const last = mv.lifecycle.filter((s) => s.event === to).at(-1);
+    if (!last) return;
+    form?.querySelector<HTMLSelectElement>(`[data-step="${CSS.escape(`${to}/${last.index}`)}"] select`)?.focus();
+  }
   const fill = (template: string, n: number) => template.replace('{n}', String(n));
 </script>
 
-<form class="mform" onsubmit={(e) => e.preventDefault()} novalidate>
+<form class="mform" bind:this={form} onsubmit={(e) => e.preventDefault()} novalidate>
   <fieldset class="group">
     <legend>{copy.manifest}</legend>
     <div class="grid-2">
@@ -123,6 +143,20 @@
       {/each}
     </ol>
     <button type="button" class="add-btn" onclick={addMcp}><span aria-hidden="true">+</span> {copy.addMcp}</button>
+  </fieldset>
+
+  <fieldset class="group" aria-describedby={lifecycleErr.length ? `${uid}-lc-hint ${uid}-lc-err` : `${uid}-lc-hint`}>
+    <legend>{copy.lifecycle}</legend>
+    <p class="group-hint" id="{uid}-lc-hint">{copy.lifecycleHint}</p>
+    {#if mv.lifecycle.length === 0}<p class="empty">{copy.noLifecycle}</p>{/if}
+    <ol class="rows">
+      {#each mv.lifecycle as step, i (i)}
+        <LifecycleRow {copy} {step} {doc} issues={issuesAt(['lifecycle', step.event, step.index])} {onedits}
+          onmoved={stepMoved} removeLabel={fill(copy.removeStep, i + 1)} />
+      {/each}
+    </ol>
+    {#if lifecycleErr.length}<p class="field-error" id="{uid}-lc-err">{lifecycleErr.join(' ')}</p>{/if}
+    <button type="button" class="add-btn" onclick={addStep}><span aria-hidden="true">+</span> {copy.addStep}</button>
   </fieldset>
 
   {#if mv.extraKeys.length}
