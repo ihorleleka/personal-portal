@@ -3,23 +3,24 @@
   // has errors, with the reason shown). Clipboard can be refused: then the URL
   // is selected in a read-only field with a "press Ctrl+C" hint (ruling R7).
   import { tick } from 'svelte';
-  import type { ActionsCopy } from '../../data/forge.ts';
+  import type { ActionsCopy, CliCopy } from '../../data/forge.ts';
   import { makeQr } from '../../forge/qr.ts';
   import type { Qr } from '../../forge/qr.ts';
-  import { copyText } from '../../scripts/forge/actions.ts';
+  import { cliCommand, copyText } from '../../scripts/forge/actions.ts';
   import type { DownloadKind } from '../../scripts/forge/actions.ts';
 
   interface Props {
     copy: ActionsCopy;
+    cliCopy: CliCopy;
     repoCount: number;
     selectedName: string;
     /** Why downloads are off; empty when they are on. */
     blocked: string;
-    onshare: () => Promise<{ url: string; long: boolean; stale: boolean }>;
+    onshare: () => Promise<{ url: string; hash: string; long: boolean; stale: boolean }>;
     ondownload: (kind: DownloadKind) => void;
     id: string;
   }
-  let { copy, repoCount, selectedName, blocked, onshare, ondownload, id }: Props = $props();
+  let { copy, cliCopy, repoCount, selectedName, blocked, onshare, ondownload, id }: Props = $props();
 
   let status = $state('');
   let fallbackUrl = $state('');
@@ -84,6 +85,43 @@
     }
   }
 
+  // CLI command: made fresh from the current bundle on each press, then shown so it can be read.
+  let command = $state('');
+  let cliStatus = $state('');
+  let cliFailed = $state(false);
+  let cliTimer: ReturnType<typeof setTimeout> | undefined;
+  let cmdCode: HTMLElement | undefined = $state();
+
+  async function copyCommand() {
+    cliStatus = '';
+    cliFailed = false;
+    clearTimeout(cliTimer);
+    try {
+      const r = await onshare();
+      command = cliCommand(r.hash);
+    } catch {
+      command = '';
+      cliFailed = true;
+      cliStatus = cliCopy.failed;
+      return;
+    }
+    await tick();
+    if (await copyText(command)) {
+      cliStatus = cliCopy.copied;
+      cliTimer = setTimeout(() => (cliStatus = ''), 4000);
+    } else {
+      // same fallback as the share link: select the text and say how to copy it
+      cliStatus = cliCopy.copyFallback;
+      const range = document.createRange();
+      if (cmdCode) {
+        range.selectNodeContents(cmdCode);
+        const sel = getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+    }
+  }
+
   const reasonId = `${id}-blocked`;
 </script>
 
@@ -119,6 +157,18 @@
   {/if}
 
   <p class="actions-status" class:actions-status--error={failed} role="status">{status}</p>
+
+  <div class="cli">
+    <h3 class="cli-title" id="{id}-cli-title">{cliCopy.title}</h3>
+    <p class="field-hint">{cliCopy.note}</p>
+    <button type="button" class="act" onclick={copyCommand}>{cliCopy.button}</button>
+    {#if command}
+      <div class="cmd">
+        <pre tabindex="0" role="group" aria-label={cliCopy.label}><code bind:this={cmdCode}>{command}</code></pre>
+      </div>
+    {/if}
+    <p class="actions-status" class:actions-status--error={cliFailed} role="status">{cliStatus}</p>
+  </div>
 
   {#if qr}
     <div class="qr">

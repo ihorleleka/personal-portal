@@ -527,6 +527,19 @@
   margin: 0;
   min-height: 0;
 }
+.cli {
+  margin-top: 1rem;
+}
+.cli-title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.cli .cmd {
+  margin-top: 0.6rem;
+}
+.cli .cmd pre {
+  padding-right: 1rem;
+}
 .actions-fallback {
   max-width: 40rem;
   margin-top: 0.4rem;

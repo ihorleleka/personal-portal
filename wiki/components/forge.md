@@ -3,21 +3,21 @@ id: forge
 kind: reference
 scope: project-specific
 status: active
-last_verified: 2026-12-10
+last_verified: 2026-12-13
 applies_to:
   - forge
 ---
 
-# The Forge (/forge/)
+# Agent Bundler (/forge/)
 
 ## Use this when
 
-You change the Forge page, its `src/forge/` logic, share links, downloads, the
+You change the Agent Bundler page (route `/forge/`, in-world label "Forge"), its shared core, the CLI command box, share links, downloads, the
 YAML editor, or anything that loads on `/forge/`.
 
 ## Summary
 
-An in-browser composer of Microsoft APM `apm.yml` agent setups across several
+Agent Bundler: an in-browser composer of Microsoft APM `apm.yml` agent setups across several
 repositories. It only writes files; APM's own `apm.yml` and `apm.lock.yaml`
 stay authoritative and APM does the installing. Fully static, no network.
 
@@ -28,8 +28,9 @@ stay authoritative and APM does the installing. Fully static, no network.
   YAML view edits the selected repository's text. A bundle is those documents
   plus a name.
 - Stack: a Svelte 5 island on `/forge/` only, never the home page. Pure logic
-  lives in `src/forge/*.ts` (framework-free, erasable TypeScript, imports with
-  `.ts` extensions, tested directly by `node --test`); browser glue in
+  lives in the `agent-bundler/` git submodule (`src/core/`, imported as
+  `@agent-bundler/core`; framework-free, erasable TypeScript, tested by
+  `node --test` through relative paths; the same package ships the CLI); browser glue in
   `src/scripts/forge/`; copy in `src/data/forge.ts`. Controls are disabled
   until the island mounts so the no-JS page does not look usable.
 - Share link: `/forge/#b=1.<base64url(deflate-raw(bundle yaml))>`. An unknown
@@ -46,10 +47,15 @@ stay authoritative and APM does the installing. Fully static, no network.
   flags only warn.
 - Downloaded bundle file is named `<bundle-name>.agentbundle.yaml` (browsers
   may rename leading-dot files); inside the zip it stays `.agentbundle.yaml`.
+- CLI command box (in the share actions): the button makes the share link from
+  the current bundle and shows `npx @ihorleleka/agent-bundler apply "<link>"`
+  with the production base `https://ihorleleka.dev/forge/` (`cliCommand` in
+  `src/scripts/forge/actions.ts`); the link is quoted because bash/zsh drop
+  everything after `#`. Note: installs APM if needed, asks before writing.
 - Clipboard writes fall back to selecting the text with a "press Ctrl/Cmd+C"
   message when the Clipboard API fails.
 - Review flags (unreadable, runs a command, possible secret, insecure source,
-  local folder, unpinned) are computed from the raw YAML of both `dependencies` and
+  local folder, unpinned, pre-approved executables) are computed from the raw YAML of both `dependencies` and
   `devDependencies` with aliases and merge keys resolved (re-parsed with
   `merge: true`, because APM's YAML 1.1 loader honours `<<`, then
   `toJS({ maxAliasCount: 100 })`), not the form view, so no entry shape, block,
@@ -71,9 +77,10 @@ stay authoritative and APM does the installing. Fully static, no network.
 
 ## Evidence
 
-- `src/forge/link.ts`
-- `src/forge/yaml-io.ts`
-- `src/forge/review.ts`
+- `agent-bundler/src/core/link.ts`
+- `agent-bundler/src/core/yaml-io.ts`
+- `agent-bundler/src/core/review.ts`
+- `src/components/forge/Actions.svelte`
 - `src/scripts/forge/editor.ts`
 - `tests/forge-page.test.mjs`
 - A generated two-repo bundle passed `apm install --dry-run` with APM 0.39.4
@@ -81,4 +88,4 @@ stay authoritative and APM does the installing. Fully static, no network.
 
 ## Retrieval hints
 
-forge, apm.yml, share link, #b=, agentbundle, composer, svelte island, codemirror csp, teleport pad
+forge, agent bundler, cli command, npx apply, apm.yml, share link, #b=, agentbundle, composer, svelte island, codemirror csp, teleport pad

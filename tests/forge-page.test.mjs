@@ -3,18 +3,21 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
+import { forge } from '../src/data/forge.ts';
 
 const forgeHtml = () => {
   assert.ok(existsSync('dist/forge/index.html'), 'dist/forge/index.html missing');
   return readFileSync('dist/forge/index.html', 'utf8');
 };
 
-test('forge page exists with one h1 "The Forge"', () => {
+test('forge page exists with one h1 "Agent Bundler"', () => {
   const doc = forgeHtml();
   const h1s = doc.match(/<h1[\s>]/g) ?? [];
   assert.equal(h1s.length, 1);
   const text = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(doc)[1].replace(/<[^>]+>/g, '');
-  assert.ok(text.includes('The Forge'), text);
+  assert.ok(text.includes('Agent Bundler'), text);
+  const title = /<title>([\s\S]*?)<\/title>/.exec(doc)[1];
+  assert.ok(title.includes('Agent Bundler'), title);
   for (const id of ['composer', 'get-started', 'how-it-works']) {
     assert.ok(doc.includes(`id="${id}"`), `missing #${id}`);
   }
@@ -61,6 +64,12 @@ test('forge composer has a Bundle view, share and download buttons, and a Review
     ([tag]) => /aria-label="([^"]*)"/.exec(tag)?.[1] ?? textOfId(doc, /aria-labelledby="([^"]*)"/.exec(tag)?.[1]),
   );
   assert.ok(names.includes('Review'), `regions: ${JSON.stringify(names)}`);
+});
+
+test('forge page has the CLI install section with its heading', () => {
+  const doc = forgeHtml();
+  assert.ok(doc.includes(forge.cli.title), 'cli heading missing');
+  assert.ok(doc.includes('@ihorleleka/agent-bundler') || doc.includes(forge.cli.note), 'cli note missing');
 });
 
 test('forge JS budget', () => {

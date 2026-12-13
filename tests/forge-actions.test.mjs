@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openLink, replaceNeedsConfirm, safeFileName, apmFile, zipFile, bundleFile, shareFragment } from '../src/scripts/forge/actions.ts';
+import { openLink, replaceNeedsConfirm, safeFileName, apmFile, zipFile, bundleFile, shareFragment, cliCommand } from '../src/scripts/forge/actions.ts';
 import { encodeLink, LINK_WARN_CHARS } from '../agent-bundler/src/core/index.ts';
 import { forge } from '../src/data/forge.ts';
 import { assembleBundle, newBundle, newManifest, parseManifest } from '../agent-bundler/src/core/index.ts';
@@ -106,4 +106,10 @@ test('openLink: a link that inflates past 1 MB is too-large, with its own copy',
   const hash = `#${await encodeLink('name: x\n'.repeat(200_000))}`;
   assert.deepEqual(await openLink(hash), { kind: 'error', error: 'too-large' });
   assert.match(forge.actions.linkTooLarge, /too large/i);
+});
+
+test('cliCommand quotes the share link and defaults to the production base', () => {
+  assert.equal(cliCommand('b=1.abc'), 'npx @ihorleleka/agent-bundler apply "https://ihorleleka.dev/forge/#b=1.abc"');
+  assert.equal(cliCommand('b=1.abc', 'http://localhost:4321/forge/'), 'npx @ihorleleka/agent-bundler apply "http://localhost:4321/forge/#b=1.abc"');
+  assert.equal(cliCommand('#b=1.abc'), cliCommand('b=1.abc'));
 });

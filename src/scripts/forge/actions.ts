@@ -41,6 +41,11 @@ export async function shareFragment(b: Bundle): Promise<{ hash: string; long: bo
   return { hash, long: hash.length > LINK_WARN_CHARS };
 }
 
+/** The terminal command that applies a share link; `fragment` is `b=1.…` (a leading `#` is tolerated). The link is quoted because `#` starts a comment in bash and zsh. */
+export function cliCommand(fragment: string, base = 'https://ihorleleka.dev/forge/'): string {
+  return `npx @ihorleleka/agent-bundler apply "${base}#${fragment.replace(/^#/, '')}"`;
+}
+
 /** Clipboard write; false when the browser refuses (no permission, insecure context, no API). */
 export async function copyText(text: string): Promise<boolean> {
   try {

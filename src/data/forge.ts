@@ -1,4 +1,4 @@
-// Copy for the /forge page ("The Forge"). All page text lives here.
+// Copy for the /forge page ("Agent Bundler"). All page text lives here.
 export interface GuideBlock {
   lead?: string;
   mac?: string[];
@@ -9,10 +9,10 @@ export interface GuideBlock {
 export interface GuideStep { id: string; title: string; text: string; blocks: GuideBlock[] }
 
 export const forge = {
-  title: 'The Forge',
+  title: 'Agent Bundler',
   lead: 'Pick the skills, agents and rules your project needs, and get a ready-to-run APM setup for your coding agent. Everything is composed in your browser.',
   teleportBack: 'Teleport back',
-  noJs: 'The Forge needs JavaScript to compose a setup. The guide below works without it.',
+  noJs: 'Agent Bundler needs JavaScript to compose a setup. The guide below works without it.',
   /** Composer island copy (plain strings: Astro serialises island props). `{n}` is replaced in code. */
   composer: {
     label: 'Composer',
@@ -175,20 +175,30 @@ export const forge = {
     downloadApmOf: 'of {repo}',
     downloadZip: 'Download .zip',
     downloadBundle: 'Download .agentbundle.yaml',
-    filesHint: 'apm.yml is the selected repository. The .zip holds every repository’s apm.yml in its folder plus .agentbundle.yaml. The .agentbundle.yaml file opens again in the Forge and downloads even with errors.',
+    filesHint: 'apm.yml is the selected repository. The .zip holds every repository’s apm.yml in its folder plus .agentbundle.yaml. The .agentbundle.yaml file opens again in Agent Bundler and downloads even with errors.',
     disabled: ['Fix the error above to download apm.yml and the .zip.', 'Fix the {n} errors above to download apm.yml and the .zip.'],
     disabledPaused: 'Fix the YAML errors to download apm.yml and the .zip.',
     shareFailed: 'The share link could not be made in this browser. Use "Download .agentbundle.yaml" instead.',
     noRepos: 'bundle needs at least one repository',
-    linkVersion: 'This link was made by a newer Forge, so it cannot be opened here. Your draft is unchanged.',
+    linkVersion: 'This link was made by a newer Agent Bundler, so it cannot be opened here. Your draft is unchanged.',
     linkDamaged: 'This link is incomplete or damaged. Your draft is unchanged.',
     linkTooLarge: 'This link holds a setup that is too large to open here (over 1 MB). Your draft is unchanged.',
-    linkInvalid: 'This link does not hold a setup the Forge can open. Your draft is unchanged.',
+    linkInvalid: 'This link does not hold a setup Agent Bundler can open. Your draft is unchanged.',
     dismiss: 'Dismiss',
     replaceTitle: 'Replace your current draft?',
     replaceText: 'The link holds a different setup. Replacing it discards the draft saved in this browser.',
     replaceYes: 'Replace draft',
     replaceNo: 'Keep my draft',
+  },
+  /** Install the setup with the Agent Bundler CLI. */
+  cli: {
+    title: 'Install with the command line',
+    button: 'Copy install command',
+    copied: 'Command copied',
+    copyFallback: 'Press Ctrl+C / Cmd+C to copy',
+    label: 'Install command for this setup',
+    note: 'Installs APM if needed and asks before writing anything.',
+    failed: 'The command could not be made in this browser. Use "Download .agentbundle.yaml" instead.',
   },
   getStarted: {
     title: 'Get started',
@@ -269,11 +279,11 @@ dependencies:
   },
   howItWorks: {
     title: 'How it works',
-    intro: 'The Forge turns your picks into plain files that your coding agent reads from the repository. Nothing runs on this page and nothing is uploaded: it only writes text.',
+    intro: 'Agent Bundler turns your picks into plain files that your coding agent reads from the repository. Nothing runs on this page and nothing is uploaded: it only writes text.',
     cards: [
       {
         title: 'Bundle, apm.yml and lockfile',
-        text: 'A bundle is the Forge’s own sharing format: one or more repositories, each with its apm.yml. APM only ever reads apm.yml, which states what you want. apm.lock.yaml, written by apm install, records what was actually resolved, so a later install gives the same result.',
+        text: 'A bundle is Agent Bundler’s own sharing format: one or more repositories, each with its apm.yml. APM only ever reads apm.yml, which states what you want. apm.lock.yaml, written by apm install, records what was actually resolved, so a later install gives the same result.',
       },
       {
         title: 'Targets',
@@ -296,9 +306,10 @@ export type ComposerCopy = typeof forge.composer;
 export type ReviewCopy = typeof forge.review;
 export type FlagsCopy = typeof forge.flags;
 export type ActionsCopy = typeof forge.actions;
+export type CliCopy = typeof forge.cli;
 
 export const forgeMeta = {
-  title: 'The Forge · Compose an APM agent setup',
+  title: 'Agent Bundler — compose APM agent setups',
   description:
-    'The Forge is an in-browser composer for APM agent setups: pick skills, agents and rules, then copy a ready-to-run configuration for your coding agent.',
+    'Agent Bundler is an in-browser composer for APM agent setups: pick skills, agents and rules, then share a link or install it with one command.',
 };
