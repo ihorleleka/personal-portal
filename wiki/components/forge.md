@@ -8,18 +8,22 @@ applies_to:
   - forge
 ---
 
-# Agent Bundler (/forge/)
+# Forge (/forge/), built with Agent Bundler
 
 ## Use this when
 
-You change the Agent Bundler page (route `/forge/`, in-world label "Forge"), its shared core, the CLI command box, share links, downloads, the
-YAML editor, or anything that loads on `/forge/`.
+You change the Forge page (route `/forge/`, h1 "Forge"), its shared core, the
+install command, share links, downloads, the guide, the YAML editor, or
+anything that loads on `/forge/`.
 
 ## Summary
 
-Agent Bundler: an in-browser composer of Microsoft APM `apm.yml` agent setups across several
-repositories. It only writes files; APM's own `apm.yml` and `apm.lock.yaml`
-stay authoritative and APM does the installing. Fully static, no network.
+The Forge is an in-browser composer of Microsoft APM `apm.yml` agent setups
+across several repositories. It presents Agent Bundler (open-source npm CLI
+`@ihorleleka/agent-bundler`, source in the `agent-bundler/` submodule) as the
+product: the page makes links and copy-paste CLI commands, and the CLI writes
+each `apm.yml` and runs APM (the engine). The page does not teach a manual APM
+install. Fully static, no network.
 
 ## Key facts
 
@@ -42,16 +46,34 @@ stay authoritative and APM does the installing. Fully static, no network.
   no `..`, no empty segment, no backslash. A repo path must not equal or pass
   through a file the zip writes (`.agentbundle.yaml`, another repo's
   `apm.yml`), compared case-insensitively; the zip rejects duplicate entries.
-- Errors disable the `apm.yml` and zip downloads, never the share link or the
-  `.agentbundle.yaml` download (a sharing artifact, not an install file). Review
-  flags only warn.
+- Action order (decision 2026-12-13): "Copy install command" is the primary
+  button, then "Copy share link" and QR, then "Download .agentbundle.yaml",
+  then the quieter "Plain APM files" group (`apm.yml` of the selected repo and
+  the `.zip`) for people who use APM directly.
+- Errors disable the `apm.yml` and zip downloads, never the install command,
+  the share link or the `.agentbundle.yaml` download (a sharing artifact, not
+  an install file). The CLI validates with the same core and refuses an invalid
+  bundle; the review's error help says so. Review flags only warn.
 - Downloaded bundle file is named `<bundle-name>.agentbundle.yaml` (browsers
   may rename leading-dot files); inside the zip it stays `.agentbundle.yaml`.
-- CLI command box (in the share actions): the button makes the share link from
-  the current bundle and shows `npx @ihorleleka/agent-bundler apply "<link>"`
-  with the production base `https://ihorleleka.dev/forge/` (`cliCommand` in
+- Install command: the button makes the share link from the current bundle
+  and shows `npx @ihorleleka/agent-bundler@latest apply "<link>"` with the
+  production base `https://ihorleleka.dev/forge/` (`cliCommand` in
   `src/scripts/forge/actions.ts`); the link is quoted because bash/zsh drop
-  everything after `#`. Note: installs APM if needed, asks before writing.
+  everything after `#`. A long command and a command made from the last parsed
+  version (YAML errors) are warned about; a shown command is dropped when the
+  bundle changes.
+- Header: h1 "Forge" and a product strip linking the GitHub repo and the npm
+  package (new-tab links, names "GitHub, … (opens in new tab)"). `forgeMeta`
+  title "Forge — Agent Bundler, …" feeds `<title>` and `llms.txt`.
+- Get started guide: Node 20.12+ and git (APM is fetched and checksum-verified
+  by the CLI), `apply "<link>"`, `apply`/`check`/`diff` a bundle file, CI with
+  `--yes --trust-all` plus a GitHub Actions snippet, `update`/`status`/
+  `share --pin`. The OS selector only switches the Node install hint. Docs link
+  is the CLI README; APM docs are a secondary "powered by APM" link. How-it-works
+  cards must stay accurate to `agent-bundler/README.md` (trust: approval gate on
+  unless `--trust-all`, link approvals dropped unless `--trust-all` or
+  `--keep-approvals`; CI: `--yes` only skips the question).
 - Clipboard writes fall back to selecting the text with a "press Ctrl/Cmd+C"
   message when the Clipboard API fails.
 - Review flags (unreadable, runs a command, possible secret, insecure source,
@@ -88,4 +110,4 @@ stay authoritative and APM does the installing. Fully static, no network.
 
 ## Retrieval hints
 
-forge, agent bundler, cli command, npx apply, apm.yml, share link, #b=, agentbundle, composer, svelte island, codemirror csp, teleport pad
+forge, agent bundler, cli command, npx apply, install command, plain apm files, get started guide, apm.yml, share link, #b=, agentbundle, composer, svelte island, codemirror csp, teleport pad
