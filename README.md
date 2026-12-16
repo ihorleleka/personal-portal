@@ -6,10 +6,11 @@ Hi, I'm Ihor 👋 This is the source of my personal site: a 16-bit side-scrollin
 
 ## The Forge
 
-[The Forge](https://ihorleleka.dev/forge/) is a hub of the open-source tools I build for working with coding agents. It lists each tool with links to its page, GitHub repository and npm package, and shows ready-made sample setups.
+[The Forge](https://ihorleleka.dev/forge/) is a hub of the open-source tools I build, for working with coding agents and for testing websites. It lists each tool with links to its page, GitHub repository and npm package, and shows ready-made sample setups.
 
 - **[Agent Bundler](https://ihorleleka.dev/forge/agent-bundler/)** is a sub-page of the Forge. It is a web editor for AI coding-agent setups that works together with its own [CLI](https://github.com/ihorleleka/agent-bundler). Pick packages, targets, MCP servers and lifecycle steps for one or more repositories in the browser, then share the setup as a link or a `.agentbundle.yaml` file. The Agent Bundler CLI applies it with one command: it shows a review first, then does the work on your machine, delegating the package installs to Microsoft's [APM (Agent Package Manager)](https://github.com/microsoft/apm).
 - **[Local RAG Wiki](https://github.com/ihorleleka/Local-Rag-Wiki)** is a searchable project wiki that gives coding agents the contracts, decisions and rules of a repository.
+- **[HTTP Load Testing](https://ihorleleka.dev/forge/http-load-testing/)** is a sub-page of the Forge. It is a four-step command builder for the [HTTP Load Testing CLI](https://github.com/ihorleleka/http-load-testing): pick what to find out, which pages, how much traffic, and copy a ready command. Nothing is sent from the page, and it is built on the CLI's own option schema, so the page and the CLI cannot drift.
 
 The Agent Bundler page:
 

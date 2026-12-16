@@ -1,0 +1,34 @@
+---
+import { loadTesting, forge } from '../../data/forge';
+
+const g = loadTesting.guide;
+const copy = forge.getStarted.copy;
+---
+<div class="guide" data-guide>
+  <section class="forge-section forge-prose" aria-labelledby="lt-guide-title">
+    <h2 id="lt-guide-title">{g.title}</h2>
+    <p>{g.intro}</p>
+    <ol class="steps" role="list">
+      {g.steps.map((step, i) => (
+        <li class="step" id={step.id}>
+          <h3 class="step-title"><span class="step-n" aria-hidden="true">{i + 1}</span>{step.title}</h3>
+          <p class="step-text">{step.text}</p>
+          {step.blocks.map((b) => (
+            <div class="cmd-block">
+              {b.lead && <p class="cmd-lead">{b.lead}</p>}
+              {b.all && b.all.map((c) => (
+                <div class="cmd"><pre tabindex="0" role="group" aria-label={`${step.title}: ${c}`}><code>{c}</code></pre><button type="button" class="cmd-copy" data-copy hidden aria-label={`${copy}: ${c}`}>{copy}</button></div>
+              ))}
+            </div>
+          ))}
+        </li>
+      ))}
+    </ol>
+    <p class="guide-status" role="status" aria-live="polite" data-status></p>
+  </section>
+</div>
+
+<script>
+  import { initGuide } from '../../scripts/forge/guide';
+  initGuide();
+</script>

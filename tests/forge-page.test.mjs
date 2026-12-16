@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { forge } from '../src/data/forge.ts';
+import { pageChunks, pageJsGzipBytes } from './helpers/budget.mjs';
 
 const PAGE = 'dist/forge/agent-bundler/index.html';
 const forgeHtml = () => {
@@ -138,15 +139,9 @@ test('the install command has a trust-all checkbox, unchecked, with an accessibl
   assert.ok(doc.indexOf(`>${forge.cli.button}</button>`) < at && at < doc.indexOf(`>${forge.actions.downloadBundle}</button>`));
 });
 
-test('forge JS budget', () => {
-  const doc = forgeHtml();
-  const home = readFileSync('dist/index.html', 'utf8');
-  const inline = [...doc.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
-  let total = inline.reduce((n, s) => n + gzipSync(s).length, 0);
-  for (const f of readdirSync('dist/_astro').filter((f) => f.endsWith('.js'))) {
-    if (home.includes(f)) continue;
-    total += gzipSync(readFileSync(join('dist/_astro', f))).length;
-  }
+test('forge JS budget (this page only)', () => {
+  const total = pageJsGzipBytes(PAGE);
+  assert.ok(pageChunks(PAGE).length > 0, 'no chunks found for the page');
   assert.ok(total <= 250 * 1024, `forge JS ${total} bytes gzip`);
 });
 

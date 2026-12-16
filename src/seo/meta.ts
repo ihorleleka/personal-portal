@@ -1,7 +1,7 @@
 // Search, social and AI metadata, derived from the site content so it never
 // drifts from the page. Keep the content rules (wiki: content-and-privacy):
 // no contact details, no employer or client names, public work only.
-import { agentBundlerMeta, forgeMeta } from '../data/forge';
+import { agentBundlerMeta, forgeMeta, httpLoadTestingMeta } from '../data/forge';
 import { profile, projects, skillGroups, socials, traits } from '../data/site';
 
 export const SITE_URL = 'https://ihorleleka.dev/';
@@ -20,7 +20,7 @@ export const homeMeta = {
 
 const abs = (path: string) => new URL(path, SITE_URL).href;
 
-export { agentBundlerMeta, forgeMeta };
+export { agentBundlerMeta, forgeMeta, httpLoadTestingMeta };
 
 /** schema.org graph for the home page: who the person is and what they built. */
 export function homeStructuredData(): object {
@@ -100,6 +100,7 @@ export function llmsTxt(): string {
     '',
     `- [${forgeMeta.title}](${SITE_URL}forge/): ${forgeMeta.description}`,
     `- [${agentBundlerMeta.title}](${SITE_URL}forge/agent-bundler/): ${agentBundlerMeta.description}`,
+    `- [${httpLoadTestingMeta.title}](${SITE_URL}forge/http-load-testing/): ${httpLoadTestingMeta.description}`,
     '',
     '## Links',
     '',

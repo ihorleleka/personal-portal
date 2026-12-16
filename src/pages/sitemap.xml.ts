@@ -10,6 +10,7 @@ export const GET: APIRoute = () =>
       `  <url><loc>${SITE_URL}</loc></url>`,
       `  <url><loc>${SITE_URL}forge/</loc></url>`,
       `  <url><loc>${SITE_URL}forge/agent-bundler/</loc></url>`,
+      `  <url><loc>${SITE_URL}forge/http-load-testing/</loc></url>`,
       '</urlset>',
       '',
     ].join('\n'),

@@ -1,8 +1,11 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "agent-bundler"],
+  "exclude": ["dist", "agent-bundler", "http-load-testing"],
   "compilerOptions": {
-    "paths": { "@agent-bundler/core": ["./agent-bundler/src/core/index.ts"] }
+    "paths": {
+      "@agent-bundler/core": ["./agent-bundler/src/core/index.ts"],
+      "@http-load-testing/core": ["./http-load-testing/src/core/index.ts"]
+    }
   }
 }

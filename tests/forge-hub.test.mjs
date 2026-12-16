@@ -63,6 +63,10 @@ test('hub lists one card per product with its links; external links open in a ne
   assert.equal(ab.links.open, '/forge/agent-bundler/');
   assert.equal(ab.links.github, 'https://github.com/ihorleleka/agent-bundler');
   assert.equal(ab.links.npm, 'https://www.npmjs.com/package/@ihorleleka/agent-bundler');
+  const lt = products.find((p) => p.id === 'http-load-testing');
+  assert.equal(products.indexOf(lt), 2, 'HTTP Load Testing comes after Agent Bundler and Local RAG Wiki');
+  assert.equal(lt.links.open, '/forge/http-load-testing/');
+  assert.ok(hubHtml().includes('href="/forge/http-load-testing/"'), 'hub card links to the page');
   const wiki = products.find((p) => p.name === 'Local RAG Wiki');
   assert.equal(wiki.links.github, 'https://github.com/ihorleleka/Local-Rag-Wiki');
   assert.equal(wiki.links.npm, 'https://www.npmjs.com/package/@ihorleleka/wiki-kit');

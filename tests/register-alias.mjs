@@ -2,11 +2,15 @@
 // `node --import ./tests/register-alias.mjs` (see the "test" script).
 import { registerHooks } from 'node:module';
 
-const target = new URL('../agent-bundler/src/core/index.ts', import.meta.url).href;
+const targets = {
+  '@agent-bundler/core': new URL('../agent-bundler/src/core/index.ts', import.meta.url).href,
+  '@http-load-testing/core': new URL('../http-load-testing/src/core/index.ts', import.meta.url).href,
+};
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === '@agent-bundler/core') return { url: target, shortCircuit: true };
+    const url = targets[specifier];
+    if (url) return { url, shortCircuit: true };
     return nextResolve(specifier, context);
   },
 });

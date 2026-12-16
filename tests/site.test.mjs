@@ -8,7 +8,6 @@ const html = readFileSync('dist/index.html', 'utf8');
 
 const repos = [
   'IL.UmbracoSearch',
-  'Local-Rag-Wiki',
   'IL.AttributeBasedDI',
   'IL.VirtualViews',
   'IL.RulesBasedOutputCache',
@@ -50,6 +49,7 @@ function pages() {
     ['404.html', readFileSync('dist/404.html', 'utf8')],
     ['forge/index.html', readFileSync('dist/forge/index.html', 'utf8')],
     ['forge/agent-bundler/index.html', readFileSync('dist/forge/agent-bundler/index.html', 'utf8')],
+    ['forge/http-load-testing/index.html', readFileSync('dist/forge/http-load-testing/index.html', 'utf8')],
   ];
 }
 
@@ -159,11 +159,12 @@ test('crawler files: robots, sitemap, llms.txt, manifest, icons', () => {
   assert.match(sitemap, /<loc>https:\/\/ihorleleka\.dev\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/ihorleleka\.dev\/forge\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/ihorleleka\.dev\/forge\/agent-bundler\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/ihorleleka\.dev\/forge\/http-load-testing\/<\/loc>/);
   assert.doesNotMatch(sitemap, /404/);
   const llms = readFileSync('dist/llms.txt', 'utf8');
   assert.match(llms, /^# Ihor Leleka\n\n> /);
   for (const repo of repos) assert.ok(llms.includes(repo), `llms.txt missing ${repo}`);
-  for (const url of ['https://ihorleleka.dev/forge/)', 'https://ihorleleka.dev/forge/agent-bundler/)']) assert.ok(llms.includes(url), `llms.txt missing ${url}`);
+  for (const url of ['https://ihorleleka.dev/forge/)', 'https://ihorleleka.dev/forge/agent-bundler/)', 'https://ihorleleka.dev/forge/http-load-testing/)']) assert.ok(llms.includes(url), `llms.txt missing ${url}`);
   const manifest = JSON.parse(readFileSync('dist/site.webmanifest', 'utf8'));
   for (const icon of manifest.icons) assert.ok(existsSync(join('dist', icon.src)), `missing ${icon.src}`);
   assert.ok(existsSync('dist/apple-touch-icon.png'));
@@ -465,7 +466,7 @@ test('world locations exist in journey order', () => {
 
 test('every hotspot opens an existing detail popover', () => {
   const targets = [...html.matchAll(/popovertarget="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(targets.length >= 2 * 13, 'expected a hotspot and a close button per detail');
+  assert.ok(targets.length >= 2 * 12, 'expected a hotspot and a close button per detail');
   for (const id of new Set(targets)) {
     assert.match(html, new RegExp(`<[a-z]+[^>]*\\sid="${id}"[^>]*\\spopover(?=[\\s>=])`), `no popover #${id}`);
   }
@@ -501,7 +502,7 @@ test('ambient animation can be paused (2.2.2)', () => {
 
 test('detail panels are named groups', () => {
   const details = [...html.matchAll(/<div[^>]*class="detail"[^>]*>/g)].map((m) => m[0]);
-  assert.ok(details.length >= 13);
+  assert.ok(details.length >= 12);
   for (const d of details) {
     assert.match(d, /role="group"/, d);
     const id = /aria-labelledby="([^"]+)"/.exec(d)?.[1];

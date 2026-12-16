@@ -20,8 +20,10 @@ anything that loads on those routes.
 ## Summary
 
 `/forge/` is a hub of Ihor's open-source tools (`products` in
-`src/data/forge.ts`: Agent Bundler and Local RAG Wiki). The Agent Bundler card
-links to its product page and carries the Quick samples. The hub ships no
+`src/data/forge.ts`: Agent Bundler, Local RAG Wiki and HTTP Load Testing). The
+Agent Bundler card links to its product page and carries the Quick samples;
+the HTTP Load Testing card links to its own page (see
+[http-load-testing](http-load-testing.md)). The hub ships no
 Svelte island; its only script is the legacy-link redirect (below).
 
 The Forge composer (`/forge/agent-bundler/`) is an in-browser composer of Microsoft APM `apm.yml` agent setups
@@ -108,8 +110,9 @@ install. Fully static, no network.
   `<style>` is blocked) and its lint theme sets `backgroundImage: none` (the
   default uses `data:` images, blocked by `img-src 'self'`). No CSP directive
   was added; Astro hashes the island bootstrap script.
-- Budget: `/forge/agent-bundler/` JavaScript (inline plus `dist/_astro/*.js` not used by the
-  home page) stays at or under 250 KB gzip; CodeMirror loads lazily. The home
+- Budget: `/forge/agent-bundler/` JavaScript (inline plus the chunks that page
+  references, not used by the home page; measured per page by
+  `tests/helpers/budget.mjs`) stays at or under 250 KB gzip; CodeMirror loads lazily. The home
   page budget is unchanged.
 - Quick samples (hub, under the Agent Bundler card): bundle files
   `src/data/forge-samples/<id>.agentbundle.yaml` plus a `samples` entry (`id`,

@@ -25,6 +25,7 @@ deployed and operated.
 - [Content and privacy rule](rules/content-and-privacy.md): what may and may not appear on the page.
 - [Accessibility rule](rules/accessibility.md): WCAG 2.2 AA in both modes, pause motion, keyboard and screen readers.
 - [Forge](components/forge.md): the /forge/ hub of open-source tools and the /forge/agent-bundler/ APM apm.yml composer (CLI install command, share links, Quick samples, lifecycle steps, CSP and budget).
+- [HTTP Load Testing page](components/http-load-testing.md): the /forge/http-load-testing/ command-builder wizard (shared CLI core, share links #t=, per-page JS budget).
 - [Pixel-art world](components/pixel-art-world.md): scenery, sprites and the characters' intent.
 - [SEO and social cards](components/seo.md): head metadata, JSON-LD, og.png, robots, sitemap, llms.txt.
 - [Deploy runbook](operations/deploy.md): Cloudflare Pages and the custom domain.

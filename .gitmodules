@@ -1,3 +1,6 @@
 [submodule "agent-bundler"]
 	path = agent-bundler
 	url = https://github.com/ihorleleka/agent-bundler
+[submodule "http-load-testing"]
+	path = http-load-testing
+	url = https://github.com/ihorleleka/http-load-testing.git

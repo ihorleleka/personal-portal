@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/forge.css';
+import { loadTesting, httpLoadTestingMeta } from '../../data/forge';
+import { forgeHeaderSvg } from '../../world/forge-art';
+import LoadTestGuide from '../../components/forge/LoadTestGuide.astro';
+import LoadTestWizard from '../../components/forge/LoadTestWizard.svelte';
+---
+<Base title={httpLoadTestingMeta.title} description={httpLoadTestingMeta.description} wide>
+  <div class="forge">
+    <header class="forge-header">
+      <a class="btn forge-back" href="/#hero">{loadTesting.teleportBack}</a>
+      <h1 class="forge-title">{loadTesting.title}</h1>
+      <p class="forge-product">
+        <a class="btn" href={loadTesting.product.partOf.href}>{loadTesting.product.partOf.label}</a>
+        <a class="btn" href={loadTesting.product.github.href} target="_blank" rel="noopener noreferrer" aria-label={loadTesting.product.github.aria}>{loadTesting.product.github.label}</a>
+        <a class="btn btn--purple" href={loadTesting.product.npm.href} target="_blank" rel="noopener noreferrer" aria-label={loadTesting.product.npm.aria}>{loadTesting.product.npm.label}</a>
+      </p>
+      <Fragment set:html={forgeHeaderSvg()} />
+      <p class="forge-lead">{loadTesting.lead}</p>
+    </header>
+
+    <section id="wizard" class="forge-section lt" aria-label={loadTesting.builder.label}>
+      <noscript><p class="forge-note">{loadTesting.noJs}</p></noscript>
+      <LoadTestWizard client:load copy={loadTesting.builder} />
+    </section>
+
+    <LoadTestGuide />
+  </div>
+</Base>

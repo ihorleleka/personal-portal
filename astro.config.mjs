@@ -13,9 +13,12 @@ export default defineConfig({
   // CSP hashes inlined <style> blocks.
   build: { inlineStylesheets: 'always' },
   vite: {
-    // The framework-free core lives in the agent-bundler git submodule.
+    // The framework-free cores live in the agent-bundler and http-load-testing git submodules.
     resolve: {
-      alias: { '@agent-bundler/core': fileURLToPath(new URL('./agent-bundler/src/core/index.ts', import.meta.url)) },
+      alias: {
+        '@agent-bundler/core': fileURLToPath(new URL('./agent-bundler/src/core/index.ts', import.meta.url)),
+        '@http-load-testing/core': fileURLToPath(new URL('./http-load-testing/src/core/index.ts', import.meta.url)),
+      },
     },
     build: {
       // Inline the page scripts (a few KB) to save a request; Astro's CSP

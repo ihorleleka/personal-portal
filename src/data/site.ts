@@ -29,7 +29,7 @@ export const profile: {
 export const traits: { name: string; text: string }[] = [
   {
     name: 'Pragmatic',
-    text: 'Decisions from evidence, not theory. No debating which database scales furthest on paper: Postgres until it actually breaks.',
+    text: 'Decisions from evidence, not theory. I choose what solves the problem in front of me, keep it as simple as it can be, and change course when real results say so.',
   },
   {
     name: 'Hard-working',
@@ -123,13 +123,6 @@ export const projects: { name: string; blurb: string; repo: string; nuget?: stri
     nuget: 'https://www.nuget.org/packages/IL.UmbracoSearch',
   },
   {
-    name: 'Local-Rag-Wiki',
-    game: 'gems',
-    blurb:
-      'Searchable, repository-scoped project wiki for AI coding agents: a local Docker service with MCP tools and semantic plus lexical retrieval. Works with Claude Code, Codex, OpenCode, VS Code and DeepSeek Harness.',
-    repo: 'https://github.com/ihorleleka/Local-Rag-Wiki',
-  },
-  {
     name: 'IL.AttributeBasedDI',
     game: 'racer',
     blurb:
@@ -174,7 +167,7 @@ export const worldCopy = {
   },
   built: {
     title: 'Built',
-    headline: 'Open-source cartridges. Pick one.',
+    headline: 'Open-source .NET libraries. Pick one.',
   },
   links: {
     title: 'Continue?',
