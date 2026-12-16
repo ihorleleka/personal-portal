@@ -45,6 +45,8 @@ export interface WizardState {
   shell: 'bash' | 'powershell' | 'cmd';
   os: 'windows' | 'mac' | 'linux';
   skipYes: boolean;
+  /** Adds -y to npx so it downloads the tool without asking "Ok to proceed?". */
+  autoInstall: boolean;
 }
 
 export function defaultsFor(s: Scenario): Record<string, string> {
@@ -64,6 +66,7 @@ export function initialState(): WizardState {
     step: 1, scenario: 'busy-day', pagesMode: 'list', pages: '', sample: 'all', sampleCount: '10', include: '', exclude: '',
     answers: defaultsFor('busy-day'), advanced: {}, advancedFlags: {}, headers: '', stages: '',
     reports: { html: false, md: false, json: false }, shell: 'bash', os: 'mac', skipYes: false,
+    autoInstall: false,
   };
 }
 
@@ -284,7 +287,8 @@ export function build(state: WizardState): Built {
   } catch (e) {
     return plainError(e);
   }
-  const command = buildCommand(options, state.shell as Shell);
+  // -y is made of safe characters in every shell, so it needs no quoting
+  const command = buildCommand(options, state.shell as Shell).replace(/^npx /, state.autoInstall ? 'npx -y ' : 'npx ');
   return {
     ok: true, options, argv: toArgv(options), command, sentence: sentenceFor(state, options, plan), timeline, heavy: sc.heavy,
   };
@@ -397,7 +401,7 @@ function toState(v: unknown): WizardState | undefined {
   const [pages, sampleCount, include, exclude, headers, stages] = ['pages', 'sampleCount', 'include', 'exclude', 'headers', 'stages'].map(str);
   if (
     step === undefined || scenario === undefined || pagesMode === undefined || sample === undefined || shell === undefined ||
-    os === undefined || !answers || !advanced || !advancedFlags || !reports || typeof v.skipYes !== 'boolean' ||
+    os === undefined || (v.autoInstall !== undefined && typeof v.autoInstall !== 'boolean') || !answers || !advanced || !advancedFlags || !reports || typeof v.skipYes !== 'boolean' ||
     pages === undefined || sampleCount === undefined || include === undefined || exclude === undefined || headers === undefined || stages === undefined ||
     !SCENARIO_SET.has(scenario)
   ) {
@@ -405,7 +409,7 @@ function toState(v: unknown): WizardState | undefined {
   }
   return {
     step, scenario, pagesMode, pages, sample, sampleCount, include, exclude, answers, advanced, advancedFlags, headers, stages, reports,
-    shell, os, skipYes: v.skipYes,
+    shell, os, skipYes: v.skipYes, autoInstall: v.autoInstall === true,
   };
 }
 

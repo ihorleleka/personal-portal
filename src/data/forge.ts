@@ -571,6 +571,8 @@ export const loadTesting = {
     heavyWarning: 'This kind of test can slow a website down or take it offline. Do not run it against a live site at peak hours.',
     skipYes: 'Skip the YES confirmation (only for automated runs)',
     skipYesHint: 'Without this, the tool asks you to type YES before it starts.',
+    autoInstall: 'Install the tool without asking',
+    autoInstallHint: 'Adds -y, so npx does not ask “Ok to proceed?” before it downloads the tool. Handy for copy and paste.',
     runTitle: 'Run it on your computer',
     run1Title: '1 · Install Node.js (once)',
     run1Text: 'Version 24 or newer, from nodejs.org. Check with node --version.',

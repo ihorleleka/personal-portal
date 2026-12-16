@@ -143,6 +143,21 @@ test('checkStep gates Next on the fields of its own step', () => {
   assert.equal(checkStep(stateFor('busy-day', { pages: '' }), 3).ok, false, 'step 3 also needs valid pages');
 });
 
+test('"install without asking" adds -y to npx and nothing else; off by default', () => {
+  const off = must(build(stateFor('busy-day')));
+  assert.ok(off.command.startsWith(`npx ${PKG} load`), off.command);
+  assert.equal(initialState().autoInstall, false);
+  for (const shell of ['bash', 'powershell', 'cmd']) {
+    const on = must(build(stateFor('busy-day', { autoInstall: true, shell })));
+    assert.ok(on.command.startsWith('npx -y '), on.command);
+    assert.equal(on.command.replace('npx -y ', 'npx '), must(build(stateFor('busy-day', { shell }))).command, shell);
+  }
+  const words = bashSplit(must(build(stateFor('busy-day', { autoInstall: true, shell: 'bash' }))).command);
+  assert.deepEqual(words.slice(0, 3), ['npx', '-y', PKG]);
+  assert.deepEqual(on(words), off.options, 'the options are unchanged');
+  function on(w) { return parseArgs(w.slice(3)); }
+});
+
 test('heavy scenarios add --yes only when the box is ticked', () => {
   for (const scenario of ['breaking-point', 'surge', 'endurance']) {
     assert.ok(!must(build(stateFor(scenario, { skipYes: false }))).argv.includes('--yes'), scenario);
@@ -204,6 +219,10 @@ test('tampered links are refused, never trusted', async () => {
   assert.deepEqual(await decodeState(await craft(JSON.stringify({ ...base, scenario: 'nope' }))), { ok: false, error: 'damaged' });
   assert.deepEqual(await decodeState(await craft(JSON.stringify({ ...base, step: 9 }))), { ok: false, error: 'damaged' });
   assert.deepEqual(await decodeState(await craft(JSON.stringify({ ...base, shell: 'zsh' }))), { ok: false, error: 'damaged' });
+  assert.deepEqual(await decodeState(await craft(JSON.stringify({ ...base, autoInstall: 'yes' }))), { ok: false, error: 'damaged' });
+  const { autoInstall: _omitted, ...older } = base;
+  const old = await decodeState(await craft(JSON.stringify(older)));
+  assert.equal(old.ok && old.state.autoInstall, false, 'links made before the option existed still open');
   const proto = JSON.stringify(base).replace('"answers":{', '"answers":{"__proto__":"x",');
   assert.deepEqual(await decodeState(await craft(proto)), { ok: false, error: 'damaged' });
   assert.deepEqual(await decodeState(await craft('[1,2]')), { ok: false, error: 'damaged' });

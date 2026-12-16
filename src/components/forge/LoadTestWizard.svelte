@@ -401,6 +401,8 @@
             <p class="lt-hint">{osInfo.how}</p>
             <p class="lt-cap">{copy.run3Title}</p>
             <div class="lt-cmd"><pre tabindex="0" role="group" aria-label={copy.commandLabel} bind:this={pre}><code>{built.command}</code></pre></div>
+            <label class="lt-check"><input type="checkbox" bind:checked={s.autoInstall} /><span>{copy.autoInstall}</span></label>
+            <p class="lt-hint">{copy.autoInstallHint}</p>
             <div class="lt-field">
               <label for="lt-shell">{copy.shellLabel}</label>
               <select id="lt-shell" bind:value={s.shell}>
