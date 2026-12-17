@@ -6,6 +6,9 @@ status: active
 last_verified: 2026-12-10
 applies_to:
   - world
+relations:
+  - owns: world
+  - affects: components/forge.md
 ---
 
 # Architecture: One World, Two Modes

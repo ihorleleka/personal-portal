@@ -6,6 +6,10 @@ status: active
 last_verified: 2026-12-13
 applies_to:
   - deployment
+relations:
+  - owns: deployment
+  - depends_on: forge
+  - implements: rules/content-and-privacy.md
 ---
 
 # Deploy to Cloudflare

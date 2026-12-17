@@ -6,6 +6,10 @@ status: active
 last_verified: 2026-12-13
 applies_to:
   - forge
+relations:
+  - owns: forge
+  - implements: rules/content-and-privacy.md
+  - depends_on: architecture.md
 ---
 
 # Forge hub (/forge/) and Agent Bundler page (/forge/agent-bundler/)

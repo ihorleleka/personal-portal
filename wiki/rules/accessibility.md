@@ -7,6 +7,9 @@ last_verified: 2026-12-08
 applies_to:
   - accessibility
   - world
+relations:
+  - owns: accessibility
+  - affects: world
 ---
 
 # Accessibility

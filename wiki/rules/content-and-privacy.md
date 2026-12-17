@@ -6,6 +6,9 @@ status: active
 last_verified: 2026-12-10
 applies_to:
   - content
+relations:
+  - owns: content
+  - affects: forge
 ---
 
 # Content and Privacy

@@ -7,6 +7,9 @@ last_verified: 2026-12-16
 applies_to:
   - forge
   - http-load-testing
+relations:
+  - owns: http-load-testing
+  - depends_on: components/forge.md
 ---
 
 # HTTP Load Testing page (/forge/http-load-testing/)

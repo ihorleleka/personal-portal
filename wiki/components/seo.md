@@ -7,6 +7,10 @@ last_verified: 2026-12-08
 applies_to:
   - seo
   - head
+relations:
+  - owns: seo
+  - depends_on: components/pixel-art-world.md
+  - implements: rules/content-and-privacy.md
 ---
 
 # SEO, Social Cards and Crawler Files

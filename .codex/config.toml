@@ -1,6 +1,6 @@
 [mcp_servers.wiki-manager]
 command = "npx"
-args = ["-y", "@ihorleleka/wiki-kit@0.5.1", "mcp"]
+args = ["-y", "@ihorleleka/wiki-kit@0.6.0", "mcp"]
 startup_timeout_sec = 150.0
 tool_timeout_sec = 120.0
 
@@ -8,9 +8,6 @@ tool_timeout_sec = 120.0
 approval_mode = "approve"
 
 [mcp_servers.wiki-manager.tools.wiki_read]
-approval_mode = "approve"
-
-[mcp_servers.wiki-manager.tools.wiki_list]
 approval_mode = "approve"
 
 [mcp_servers.wiki-manager.tools.wiki_tree]

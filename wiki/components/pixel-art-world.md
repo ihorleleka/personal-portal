@@ -7,6 +7,9 @@ last_verified: 2026-12-08
 applies_to:
   - world
   - sprites
+relations:
+  - owns: sprites
+  - depends_on: architecture.md
 ---
 
 # Pixel-Art World

@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@ihorleleka/wiki-kit@0.5.1",
+        "@ihorleleka/wiki-kit@0.6.0",
         "mcp"
       ]
     }
