@@ -30,7 +30,7 @@ export const products: Product[] = [
     name: 'Local RAG Wiki',
     tagline: 'A project wiki your coding agents can search.',
     description:
-      'A searchable, repository-scoped project wiki for coding agents: a local Docker service with MCP tools and semantic plus lexical search. Works with Claude Code, Codex, OpenCode and VS Code.',
+      'A searchable, repository-scoped project wiki for coding agents: short Markdown notes in your repository that agents search before they decide and update when contracts change. It runs locally in Docker, with MCP tools and semantic plus lexical search. Works with Claude Code, Codex, OpenCode, VS Code and DeepSeek Harness.',
     links: {
       github: 'https://github.com/ihorleleka/Local-Rag-Wiki',
       npm: 'https://www.npmjs.com/package/@ihorleleka/wiki-kit',
@@ -64,7 +64,7 @@ export const samples: Sample[] = [
 /** The hub page (/forge/). */
 export const forgeHub = {
   title: 'Forge',
-  lead: 'Open-source tools I build and maintain, for working with coding agents and for testing websites. Each one is free to use, and the code is on GitHub.',
+  lead: 'Open-source tools I build and maintain. Each one is free to use, and the code is on GitHub.',
   teleportBack: 'Teleport back',
   productsTitle: 'Tools',
   open: 'Open {name}',
@@ -459,9 +459,9 @@ export type CliCopy = typeof forge.cli;
 
 /** The hub (/forge/). */
 export const forgeMeta = {
-  title: 'Forge — open-source tools for coding agents',
+  title: 'Forge — open-source developer tools by Ihor Leleka',
   description:
-    'Open-source tools by Ihor Leleka for working with coding agents: Agent Bundler, an agent setup composer and CLI, and Local RAG Wiki, a searchable project wiki.',
+    'Open-source developer tools built and maintained by Ihor Leleka. Each one is free to use, with the code on GitHub and a ready command or setup to start from.',
 };
 
 /** The Agent Bundler page (/forge/agent-bundler/). */
